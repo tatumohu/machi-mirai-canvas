@@ -1,0 +1,2167 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>まちの未来キャンバス - 地域の未来をみんなで描く</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (BIZ UDPGothic & Inter for high legibility) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'BIZ UDPGothic', 'Inter', sans-serif;
+            background-color: #FAF8F5; /* 目に優しい温かみのある生成り色 */
+            color: #1F2937;
+            font-size: 16px;
+            line-height: 1.7;
+        }
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F3EFEA;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+        /* 音声入力中のパルスアニメーション */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .mic-recording {
+            animation: pulse-ring 1.5s infinite;
+            background-color: #EF4444 !important;
+            color: white !important;
+        }
+        /* 画像のBefore/After比較用 */
+        .tab-active {
+            background-color: #2E7D32;
+            color: #FFFFFF;
+            font-weight: 700;
+        }
+        /* モバイル横スクロールバーの非表示ユーティリティ */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24 md:pb-6 overflow-x-hidden">
+
+    <!-- ==================== トップヘッダー ==================== -->
+    <header class="bg-white border-b-2 border-emerald-100 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+            <!-- アプリロゴ・タイトル -->
+            <div class="flex items-center gap-2 sm:gap-2.5 cursor-pointer min-w-0" onclick="switchTab('timeline')">
+                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-emerald-700 text-white flex items-center justify-center shadow-sm shrink-0">
+                    <i data-lucide="sparkles" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-lg sm:text-xl md:text-2xl font-bold text-emerald-900 tracking-tight leading-tight truncate">まちの未来キャンバス</h1>
+                    <p class="text-[11px] sm:text-xs text-stone-500 mt-0.5 truncate">みんなで描き、いっしょに叶える地域の未来</p>
+                </div>
+            </div>
+
+            <!-- 市区町村セレクター＆お知らせ -->
+            <div class="flex items-center gap-1.5 sm:gap-3 shrink-0 ml-auto sm:ml-0">
+                <!-- 日本地図から他の地域を見るボタン -->
+                <button onclick="openJapanMapModal()" class="px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-200 text-emerald-950 font-bold text-xs sm:text-base transition flex items-center gap-1 sm:gap-1.5 shadow-sm max-w-[175px] sm:max-w-none" aria-label="日本地図から他の地域の投稿を見る">
+                    <span class="text-sm sm:text-base leading-none shrink-0">📍</span>
+                    <span id="header-current-region" class="truncate">長野県 小布施町</span>
+                    <i data-lucide="chevron-down" class="w-4 h-4 text-emerald-700 shrink-0"></i>
+                </button>
+
+                <!-- お知らせベルボタン（プロジェクト昇格確認などの通知） -->
+                <button onclick="openNotificationModal()" class="relative p-2 sm:p-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border-2 border-amber-200 text-amber-800 transition flex items-center gap-1.5 shrink-0" aria-label="あなたへのお知らせを見る">
+                    <i data-lucide="bell" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+                    <span class="hidden sm:inline font-bold text-sm">お知らせ</span>
+                    <span id="notification-badge" class="hidden absolute -top-1.5 -right-1.5 bg-red-600 text-white text-xs font-bold w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center shadow">1</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- デスクトップ用 4大メインメニュー -->
+        <nav class="hidden md:block bg-stone-50 border-t border-stone-200">
+            <div class="max-w-5xl mx-auto px-4 flex justify-around">
+                <button onclick="switchTab('timeline')" id="nav-dt-timeline" class="nav-btn-dt flex-1 py-3.5 text-center font-bold text-lg border-b-4 border-emerald-700 text-emerald-800 flex items-center justify-center gap-2 transition">
+                    <i data-lucide="home" class="w-5 h-5"></i> みんなの投稿
+                </button>
+                <button onclick="switchTab('create')" id="nav-dt-create" class="nav-btn-dt flex-1 py-3.5 text-center font-bold text-lg border-b-4 border-transparent text-stone-600 hover:text-emerald-800 flex items-center justify-center gap-2 transition">
+                    <i data-lucide="wand-2" class="w-5 h-5"></i> 未来を描く・投稿
+                </button>
+                <button onclick="switchTab('projects')" id="nav-dt-projects" class="nav-btn-dt flex-1 py-3.5 text-center font-bold text-lg border-b-4 border-transparent text-stone-600 hover:text-emerald-800 flex items-center justify-center gap-2 transition">
+                    <i data-lucide="users" class="w-5 h-5"></i> 進んでいる活動
+                    <span id="project-count-dt" class="bg-emerald-100 text-emerald-800 text-sm px-2 py-0.5 rounded-full">1</span>
+                </button>
+                <button onclick="switchTab('mypage')" id="nav-dt-mypage" class="nav-btn-dt flex-1 py-3.5 text-center font-bold text-lg border-b-4 border-transparent text-stone-600 hover:text-emerald-800 flex items-center justify-center gap-2 transition">
+                    <i data-lucide="user-circle" class="w-5 h-5"></i> マイページ
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- ==================== メインコンテンツ領域 ==================== -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6">
+
+        <!-- ==================== 1. みんなの投稿（タイムライン） ==================== -->
+        <section id="view-timeline" class="space-y-6">
+            <!-- 2段タブナビゲーション（1段目：拠点・関心地域タブ＋追加ボタン / 2段目：カテゴリタブ） -->
+            <div class="bg-white rounded-3xl border border-stone-200 shadow-sm overflow-hidden">
+                <!-- 1段目：マイページ拠点 ＋ 関心がある地域タブ（横一列・＋ボタン付き） -->
+                <div class="p-2.5 sm:p-4 bg-stone-50/80 border-b border-stone-200">
+                    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" id="region-tabs-container">
+                        <!-- JavaScriptで動的に描画 -->
+                    </div>
+                </div>
+
+                <!-- 2段目：すべて / 未来の姿 / 困っている場所 の切り替えタブ -->
+                <div class="grid grid-cols-3 bg-white border-b border-stone-100">
+                    <button onclick="setTimelineFilter('all')" id="filter-all" 
+                        class="py-3.5 px-2 text-center font-bold text-sm sm:text-base border-b-4 border-emerald-700 text-emerald-900 bg-emerald-50/40 transition">
+                        すべて
+                    </button>
+                    <button onclick="setTimelineFilter('future')" id="filter-future" 
+                        class="py-3.5 px-2 text-center font-bold text-sm sm:text-base border-b-4 border-transparent text-stone-600 hover:text-emerald-800 hover:bg-stone-50 transition">
+                        ✨ 未来の姿
+                    </button>
+                    <button onclick="setTimelineFilter('issue')" id="filter-issue" 
+                        class="py-3.5 px-2 text-center font-bold text-sm sm:text-base border-b-4 border-transparent text-stone-600 hover:text-emerald-800 hover:bg-stone-50 transition">
+                        📷 困っている場所
+                    </button>
+                </div>
+            </div>
+
+            <!-- 投稿リストコンテナ -->
+            <div id="posts-container" class="space-y-6">
+                <!-- JavaScriptで動的に描画 -->
+            </div>
+        </section>
+
+        <!-- ==================== 2. 未来を描く・投稿（対話型AI画像生成スタジオ） ==================== -->
+        <section id="view-create" class="hidden space-y-6">
+            <div class="bg-white rounded-3xl p-5 sm:p-7 border-2 border-emerald-200 shadow-sm">
+                <div class="flex items-center justify-between border-b border-stone-200 pb-4 mb-5">
+                    <div>
+                        <h2 class="text-2xl font-bold text-emerald-900 flex items-center gap-2">
+                            <i data-lucide="wand-2" class="w-7 h-7 text-emerald-600"></i> 地域の未来を描く・投稿する
+                        </h2>
+                        <p class="text-stone-600 mt-1">AIとチャットでお話ししながら、何度でも理想の未来図に修正できます。</p>
+                    </div>
+                </div>
+
+                <!-- 投稿タイプ選択（大きな選択カード） -->
+                <div class="mb-6">
+                    <label class="block text-base font-bold text-stone-800 mb-2.5">1. 投稿の種類</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button type="button" onclick="selectPostType('future')" id="type-btn-future" class="p-4 rounded-2xl border-2 border-emerald-600 bg-emerald-50 text-left transition flex items-center gap-3">
+                            <div class="p-2.5 bg-emerald-600 text-white rounded-xl shrink-0">
+                                <i data-lucide="sparkles" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <div class="font-bold text-lg text-emerald-950">✨ 未来の姿</div>
+                                <div class="text-xs text-stone-600">AIで理想の絵をつくって共有</div>
+                            </div>
+                        </button>
+                        <button type="button" onclick="selectPostType('issue')" id="type-btn-issue" class="p-4 rounded-2xl border-2 border-stone-200 bg-white hover:bg-stone-50 text-left transition flex items-center gap-3">
+                            <div class="p-2.5 bg-amber-500 text-white rounded-xl shrink-0">
+                                <i data-lucide="camera" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <div class="font-bold text-lg text-stone-800">📷 困っている場所</div>
+                                <div class="text-xs text-stone-600">写真を載せて知恵を借りる</div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. 画像を追加（現在の写真 / AIで未来の絵をつくる 統合エリア） -->
+                <div class="mb-6 bg-stone-50 p-4 sm:p-5 rounded-2xl border border-stone-200 space-y-4">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <label class="block text-base font-bold text-stone-800">
+                            2. 画像を追加（写真 / AI作成）
+                        </label>
+                        <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-white border-2 border-stone-300 hover:border-emerald-600 rounded-xl font-bold text-sm text-stone-700 shadow-sm transition">
+                            <i data-lucide="image-plus" class="w-4 h-4 text-emerald-700"></i>
+                            <span>今の写真を選ぶ</span>
+                            <input type="file" id="base-image-input" accept="image/*" class="hidden" onchange="handleBaseImageUpload(event)">
+                        </label>
+                    </div>
+
+                    <!-- 現在の写真プレビュー -->
+                    <div id="base-image-preview-box" class="hidden bg-white p-3 rounded-xl border border-stone-200">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold text-stone-700">📷 現在の写真</span>
+                            <button type="button" id="clear-base-image-btn" onclick="clearBaseImage()" class="px-3 py-1 rounded-lg bg-red-50 text-red-600 text-xs font-bold">
+                                外す
+                            </button>
+                        </div>
+                        <img id="base-image-preview" src="" alt="現在の場所の写真" class="max-h-52 rounded-lg border border-stone-200 object-cover">
+                    </div>
+
+                    <!-- AI画像生成（未来の姿を提案する場合） -->
+                    <div id="ai-chat-studio" class="bg-emerald-50/80 p-3.5 sm:p-4 rounded-2xl border-2 border-emerald-200 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm sm:text-base font-bold text-emerald-950 flex items-center gap-1.5">
+                                <i data-lucide="sparkles" class="w-4 h-4 text-emerald-700"></i>
+                                AIで未来の絵をつくる
+                            </span>
+                            <button type="button" onclick="openAiStudioModal('post')" class="text-xs font-bold text-emerald-800 bg-white hover:bg-emerald-100 px-3 py-1.5 rounded-xl border border-emerald-300 transition">
+                                作成画面を開く
+                            </button>
+                        </div>
+
+                        <!-- 選択済みの未来画像プレビュー（モーダルで「使う」を押すとここに添付される） -->
+                        <div id="generated-result-box" class="hidden bg-white p-3.5 rounded-2xl border-2 border-emerald-500 shadow-sm">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="font-bold text-emerald-900 text-sm flex items-center gap-1.5">
+                                    <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600"></i> 添付中の絵
+                                </span>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" onclick="openAiStudioModal('post')" class="text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg border border-emerald-200 transition">
+                                        修正する
+                                    </button>
+                                    <button type="button" onclick="clearSelectedPostImage()" class="text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 px-2.5 py-1.5 rounded-lg transition">
+                                        外す
+                                    </button>
+                                </div>
+                            </div>
+                            <img id="generated-image-preview" src="" alt="選択中の未来図" class="w-full max-h-80 object-cover rounded-xl border border-stone-200">
+                        </div>
+
+                        <!-- AIへの指示入力バー（改行対応・ボタン押下で生成モーダル起動） -->
+                        <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-end">
+                            <div class="relative flex-1 flex items-end">
+                                <textarea id="ai-prompt-input" rows="2" placeholder="例：木のぬくもりがあるカフェにして、ベンチを置いて" 
+                                    class="w-full pl-4 pr-12 py-3 rounded-xl border-2 border-emerald-300 focus:border-emerald-600 focus:outline-none text-base bg-white resize-y"></textarea>
+                                <button type="button" onclick="toggleVoiceInput('ai-prompt-input', this)" title="声で入力"
+                                    class="absolute right-2 bottom-2 p-2 rounded-lg bg-stone-100 hover:bg-emerald-100 text-stone-700 transition">
+                                    <i data-lucide="mic" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                            <button type="button" id="ai-generate-btn" onclick="startPostAiGenerationFromInput()" 
+                                class="px-6 py-3.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl shadow flex items-center justify-center gap-2 text-base shrink-0 transition">
+                                <i data-lucide="sparkles" class="w-5 h-5"></i>
+                                <span>絵をつくる</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. タイトル・4. 内容と投稿ボタン -->
+                <div class="space-y-4 border-t border-stone-200 pt-5">
+                    <div>
+                        <label for="post-title-input" class="block text-base font-bold text-stone-800 mb-1.5">3. タイトル</label>
+                        <div class="relative flex items-center">
+                            <input type="text" id="post-title-input" placeholder="例：駅前通りの空き家をみんなの縁側カフェに！" 
+                                class="w-full pl-4 pr-14 py-3 rounded-xl border-2 border-stone-300 focus:border-emerald-600 focus:outline-none text-base">
+                            <button type="button" onclick="toggleVoiceInput('post-title-input', this)" title="声で入力"
+                                class="absolute right-2 p-2 rounded-lg bg-stone-100 hover:bg-emerald-100 text-stone-700 transition">
+                                <i data-lucide="mic" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="post-desc-input" class="block text-base font-bold text-stone-800 mb-1.5">4. 内容・思い</label>
+                        <div class="relative">
+                            <textarea id="post-desc-input" rows="3" placeholder="どんな場所にしたいか、自由にお書きください。" 
+                                class="w-full p-4 pr-14 rounded-xl border-2 border-stone-300 focus:border-emerald-600 focus:outline-none text-base"></textarea>
+                            <button type="button" onclick="toggleVoiceInput('post-desc-input', this)" title="声で入力"
+                                class="absolute right-2.5 top-2.5 p-2.5 rounded-lg bg-stone-100 hover:bg-emerald-100 text-stone-700 transition">
+                                <i data-lucide="mic" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pt-2">
+                        <button type="button" onclick="publishPost()" class="w-full py-4 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xl rounded-2xl shadow-lg flex items-center justify-center gap-2 transition">
+                            <i data-lucide="send" class="w-6 h-6"></i>
+                            <span>投稿する</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 3. 進んでいる活動（プロジェクト一覧＆相談掲示板） ==================== -->
+        <section id="view-projects" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200 shadow-sm">
+                <h2 class="text-xl font-bold text-emerald-950 flex items-center gap-2">
+                    <i data-lucide="users" class="w-6 h-6 text-emerald-700"></i> 進んでいる活動
+                </h2>
+            </div>
+
+            <div id="projects-container" class="space-y-6">
+                <!-- JavaScriptで動的に描画 -->
+            </div>
+        </section>
+
+        <!-- ==================== 4. マイページ（プロフィール設定） ==================== -->
+        <section id="view-mypage" class="hidden space-y-6">
+            <div class="bg-white rounded-3xl p-5 sm:p-6 border border-stone-200 shadow-sm space-y-6">
+                <div class="flex items-center gap-3.5 sm:gap-4 border-b border-stone-200 pb-5">
+                    <div id="mypage-avatar" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-emerald-700 text-white flex items-center justify-center text-2xl font-bold shadow shrink-0">
+                        花
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h2 id="mypage-name-display" class="text-xl sm:text-2xl font-bold text-stone-900 break-words">花子おばあちゃん</h2>
+                            <span id="mypage-residence-badge" class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-800 break-all">📍 長野県 小布施町</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- プロフィール編集フォーム -->
+                <div class="space-y-4">
+                    <div>
+                        <label for="profile-name-input" class="block text-base font-bold text-stone-800 mb-1.5">ニックネーム</label>
+                        <div class="relative flex items-center">
+                            <input type="text" id="profile-name-input" value="花子おばあちゃん" 
+                                class="w-full pl-4 pr-14 py-3 rounded-xl border-2 border-stone-300 focus:border-emerald-600 focus:outline-none text-base">
+                            <button type="button" onclick="toggleVoiceInput('profile-name-input', this)" class="absolute right-2 p-2 rounded-lg bg-stone-100 text-stone-700">
+                                <i data-lucide="mic" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-base font-bold text-stone-800 mb-1.5">拠点（右の「＋」で複数追加）</label>
+                        <div id="mypage-bases-container" class="space-y-2.5">
+                            <!-- JavaScriptで拠点選択欄を動的に描画 -->
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="profile-skills-input" class="block text-base font-bold text-stone-800 mb-1.5">できること・好きなこと</label>
+                        <div class="relative flex items-center">
+                            <input type="text" id="profile-skills-input" value="お茶淹れ、昔の歴史案内、花育て" 
+                                class="w-full pl-4 pr-14 py-3 rounded-xl border-2 border-stone-300 focus:border-emerald-600 focus:outline-none text-base">
+                            <button type="button" onclick="toggleVoiceInput('profile-skills-input', this)" class="absolute right-2 p-2 rounded-lg bg-stone-100 text-stone-700">
+                                <i data-lucide="mic" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="saveProfile()" class="w-full py-3.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl shadow text-lg transition">
+                        保存する
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== モバイル用 固定下部ナビゲーション ==================== -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t-2 border-stone-200 z-30 shadow-lg pb-[env(safe-area-inset-bottom)]">
+        <div class="grid grid-cols-4 py-1.5">
+            <button onclick="switchTab('timeline')" id="nav-mb-timeline" class="flex flex-col items-center justify-center py-1 text-emerald-800 font-bold">
+                <i data-lucide="home" class="w-6 h-6"></i>
+                <span class="text-xs mt-1">みんなの投稿</span>
+            </button>
+            <button onclick="switchTab('create')" id="nav-mb-create" class="flex flex-col items-center justify-center py-1 text-stone-500 font-bold">
+                <i data-lucide="wand-2" class="w-6 h-6"></i>
+                <span class="text-xs mt-1">未来を描く</span>
+            </button>
+            <button onclick="switchTab('projects')" id="nav-mb-projects" class="relative flex flex-col items-center justify-center py-1 text-stone-500 font-bold">
+                <i data-lucide="users" class="w-6 h-6"></i>
+                <span class="text-xs mt-1">活動一覧</span>
+                <span id="project-count-mb" class="absolute top-0.5 right-4 bg-emerald-600 text-white text-[10px] px-1.5 rounded-full">1</span>
+            </button>
+            <button onclick="switchTab('mypage')" id="nav-mb-mypage" class="flex flex-col items-center justify-center py-1 text-stone-500 font-bold">
+                <i data-lucide="user-circle" class="w-6 h-6"></i>
+                <span class="text-xs mt-1">マイページ</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ==================== モーダル1：お知らせ（プロジェクト昇格の確認） ==================== -->
+    <div id="notification-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full max-h-[88dvh] flex flex-col shadow-2xl border-2 border-amber-300 overflow-hidden">
+            <div class="px-5 py-4 bg-amber-50 border-b border-amber-200 flex items-center justify-between shrink-0">
+                <h3 class="text-lg font-bold text-amber-950 flex items-center gap-2">
+                    <i data-lucide="bell-ring" class="w-6 h-6 text-amber-600"></i> あなたへのお知らせ
+                </h3>
+                <button onclick="closeNotificationModal()" class="p-1.5 rounded-full hover:bg-amber-100 text-stone-600">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <div id="notification-list" class="p-5 overflow-y-auto flex-1 space-y-4">
+                <!-- 昇格確認メッセージが動的に挿入される -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== モーダル2：投稿詳細＆画像付きコメント（X/Twitter風スレッド） ==================== -->
+    <div id="detail-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-2.5 sm:p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-stone-200 flex items-center justify-between bg-stone-50 shrink-0">
+                <h3 class="text-base sm:text-lg font-bold text-stone-900">投稿の詳細・コメント</h3>
+                <button onclick="closeDetailModal()" class="p-1.5 rounded-full hover:bg-stone-200 text-stone-600">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <div id="detail-modal-body" class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-5">
+                <!-- 投稿詳細とコメント一覧が動的に挿入される -->
+            </div>
+            <!-- コメント投稿フォーム（画像添付＆AI画像生成＆改行・音声入力対応） -->
+            <div class="p-3 sm:p-4 bg-stone-50 border-t border-stone-200 space-y-2.5 shrink-0 relative">
+                <!-- 添付済み画像のプレビュー枠 -->
+                <div id="comment-image-preview-wrap" class="hidden flex items-center gap-3 bg-white p-2.5 rounded-xl border-2 border-emerald-300">
+                    <img id="comment-image-preview" src="" alt="添付画像" class="h-16 w-24 object-cover rounded-lg border border-stone-200">
+                    <span class="text-xs font-bold text-emerald-900 flex-1">画像を添付中</span>
+                    <button type="button" onclick="clearCommentImage()" class="text-xs text-red-600 font-bold px-2.5 py-1.5 bg-red-50 rounded-lg">外す</button>
+                </div>
+
+                <!-- 選択メニューポップオーバー（「AIで絵をつくる」or「写真を選ぶ」） -->
+                <div id="comment-attach-menu" class="hidden absolute bottom-20 left-3 sm:left-4 z-20 bg-white rounded-2xl shadow-xl border-2 border-emerald-200 p-2 w-60 space-y-1.5">
+                    <button type="button" onclick="openCommentAiStudio()" 
+                        class="w-full p-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-950 font-bold text-sm flex items-center gap-2.5 text-left transition">
+                        <div class="w-8 h-8 rounded-lg bg-emerald-700 text-white flex items-center justify-center shrink-0">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        </div>
+                        <span>✨ AIで絵をつくる</span>
+                    </button>
+                    <label onclick="closeCommentAttachMenu()" 
+                        class="cursor-pointer w-full p-3 rounded-xl hover:bg-stone-100 text-stone-800 font-bold text-sm flex items-center gap-2.5 text-left transition">
+                        <div class="w-8 h-8 rounded-lg bg-stone-200 text-stone-700 flex items-center justify-center shrink-0">
+                            <i data-lucide="folder-open" class="w-4 h-4"></i>
+                        </div>
+                        <span>🖼️ 写真を選ぶ</span>
+                        <input type="file" id="comment-image-input" accept="image/*" class="hidden" onchange="handleCommentImageUpload(event)">
+                    </label>
+                </div>
+
+                <div class="flex items-end gap-2">
+                    <!-- 画像添付・生成メニュー開閉ボタン -->
+                    <button type="button" onclick="toggleCommentAttachMenu()" id="comment-attach-btn"
+                        class="p-3 rounded-xl bg-white border-2 border-stone-300 hover:border-emerald-600 text-stone-700 shrink-0 transition" title="画像を追加" aria-label="画像を追加">
+                        <i data-lucide="image-plus" class="w-5 h-5 text-emerald-700"></i>
+                    </button>
+                    <!-- テキスト（Enter改行対応）＆音声入力 -->
+                    <div class="relative flex-1 flex items-end">
+                        <textarea id="comment-text-input" rows="2" placeholder="コメントを書く（Enterで改行）..." 
+                            class="w-full pl-3.5 pr-11 py-2.5 rounded-xl border-2 border-stone-300 focus:border-emerald-600 focus:outline-none text-base bg-white resize-y"></textarea>
+                        <button type="button" onclick="toggleVoiceInput('comment-text-input', this)" class="absolute right-2 bottom-2 p-1.5 rounded-lg bg-stone-100 text-stone-700">
+                            <i data-lucide="mic" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <button type="button" onclick="submitComment()" class="px-5 py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl shrink-0">
+                        送信
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== モーダル3：活動グループ専用相談掲示板 ==================== -->
+    <div id="project-board-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-2.5 sm:p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-4 sm:px-5 py-3.5 sm:py-4 bg-emerald-800 text-white flex items-center justify-between shrink-0 gap-2">
+                <div class="min-w-0">
+                    <span class="text-xs bg-emerald-600 px-2.5 py-0.5 rounded-full font-bold">相談掲示板</span>
+                    <h3 id="board-modal-title" class="text-base sm:text-lg font-bold mt-1 truncate">相談掲示板</h3>
+                </div>
+                <button onclick="closeProjectBoard()" class="p-2 rounded-full hover:bg-emerald-700 text-white shrink-0">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <div id="board-modal-body" class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4 bg-stone-50">
+                <!-- メンバー一覧と相談スレッド -->
+            </div>
+            <div class="p-3 sm:p-4 bg-white border-t border-stone-200 flex items-end gap-2 shrink-0">
+                <div class="relative flex-1 flex items-end">
+                    <textarea id="board-msg-input" rows="2" placeholder="メンバーへメッセージを送る..." 
+                        class="w-full pl-4 pr-11 py-2.5 rounded-xl border-2 border-stone-300 focus:border-emerald-600 focus:outline-none text-base resize-y"></textarea>
+                    <button type="button" onclick="toggleVoiceInput('board-msg-input', this)" class="absolute right-2 bottom-2 p-1.5 rounded-lg bg-stone-100 text-stone-700">
+                        <i data-lucide="mic" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <button type="button" onclick="submitBoardMessage()" class="px-5 py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl shrink-0">
+                    送信
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== モーダル4：拠点（都道府県・市区町村）選択モーダル ==================== -->
+    <div id="base-select-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full max-h-[88dvh] flex flex-col shadow-2xl border-2 border-emerald-200 overflow-hidden">
+            <div class="px-4 sm:px-5 py-3.5 sm:py-4 bg-emerald-50 border-b border-emerald-200 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 id="base-modal-title" class="text-base sm:text-lg font-bold text-emerald-950 flex items-center gap-2">
+                        <i data-lucide="map-pin" class="w-5 h-5 text-emerald-700"></i> 地域を選ぶ
+                    </h3>
+                    <p id="base-modal-subtitle" class="text-xs text-stone-600 mt-0.5">都道府県を選択</p>
+                </div>
+                <button onclick="closeBaseSelectModal()" class="p-2 rounded-full hover:bg-emerald-100 text-stone-600 shrink-0">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <div id="base-modal-body" class="p-4 overflow-y-auto flex-1 space-y-2">
+                <!-- 都道府県または市区町村の選択ボタンを動的に描画 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== モーダル5：日本地図から他の地域の投稿を探すモーダル ==================== -->
+    <div id="japan-map-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-2.5 sm:p-4">
+        <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[90dvh] flex flex-col shadow-2xl border-2 border-emerald-200 overflow-hidden">
+            <div class="px-4 sm:px-5 py-3.5 sm:py-4 bg-emerald-50 border-b border-emerald-200 flex items-center justify-between shrink-0 gap-2">
+                <div class="min-w-0">
+                    <h3 id="japan-map-title" class="text-base sm:text-xl font-bold text-emerald-950 flex items-center gap-2 truncate">
+                        <i data-lucide="map" class="w-5 h-5 sm:w-6 sm:h-6 text-emerald-700 shrink-0"></i> 地域を選ぶ
+                    </h3>
+                    <p id="japan-map-subtitle" class="text-xs sm:text-sm text-stone-600 mt-0.5">都道府県をタップ</p>
+                </div>
+                <button onclick="closeJapanMapModal()" class="p-2 rounded-full hover:bg-emerald-100 text-stone-600 shrink-0">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <div id="japan-map-body" class="p-3.5 sm:p-6 overflow-y-auto flex-1 bg-stone-50">
+                <!-- 日本地図（都道府県グリッド）または選択した都道府県の地域一覧を動的に描画 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== モーダル6：Gemini風 対話型AI画像生成チャットモーダル ==================== -->
+    <div id="ai-studio-modal" class="hidden fixed inset-0 bg-black/65 z-[60] flex items-center justify-center p-2 sm:p-4">
+        <div class="bg-white rounded-3xl max-w-4xl w-full h-[92dvh] flex flex-col shadow-2xl border-2 border-emerald-300 overflow-hidden">
+            <!-- モーダルヘッダー -->
+            <div class="px-4 sm:px-6 py-3.5 bg-emerald-800 text-white flex items-center justify-between shrink-0 gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <i data-lucide="sparkles" class="w-6 h-6 text-amber-300 shrink-0"></i>
+                    <h3 id="ai-studio-modal-title" class="text-base sm:text-xl font-bold truncate">AIで未来の絵をつくる</h3>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" id="studio-modal-confirm-btn" onclick="confirmStudioModalImage()" 
+                        class="hidden px-4 sm:px-5 py-2 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow flex items-center gap-1.5 text-sm sm:text-base transition">
+                        <i data-lucide="check" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                        <span>使う</span>
+                    </button>
+                    <button type="button" onclick="closeAiStudioModal()" class="p-2 rounded-full hover:bg-emerald-700 text-white shrink-0" aria-label="閉じる">
+                        <i data-lucide="x" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- モーダル本体：Geminiと同じチャットタイムライン形式（テキストの直下に大きな画像を表示） -->
+            <div id="studio-modal-chat-scroll" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 bg-stone-50">
+                <div id="studio-modal-chat-history" class="max-w-3xl mx-auto space-y-5">
+                    <!-- JavaScriptで動的に描画 -->
+                </div>
+            </div>
+
+            <!-- モーダルフッター：改行可能なプロンプト入力バー -->
+            <div class="p-3.5 sm:p-5 bg-white border-t-2 border-stone-200 shrink-0">
+                <div class="max-w-3xl mx-auto">
+                    <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-end">
+                        <div class="relative flex-1 flex items-end">
+                            <textarea id="studio-modal-prompt-input" rows="2" placeholder="要望を入力（Enterで改行）&#10;例：カフェを寿司屋に変更してください" 
+                                class="w-full pl-4 pr-12 py-3 rounded-2xl border-2 border-emerald-300 focus:border-emerald-600 focus:outline-none text-base bg-white resize-y"></textarea>
+                            <button type="button" onclick="toggleVoiceInput('studio-modal-prompt-input', this)" title="声で入力"
+                                class="absolute right-2.5 bottom-2.5 p-2 rounded-xl bg-stone-100 hover:bg-emerald-100 text-stone-700 transition">
+                                <i data-lucide="mic" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                        <button type="button" id="studio-modal-generate-btn" onclick="submitStudioModalPrompt()" 
+                            class="px-6 py-3.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-2xl shadow flex items-center justify-center gap-2 text-base shrink-0 transition">
+                            <i data-lucide="sparkles" class="w-5 h-5"></i>
+                            <span>作成</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== トースト通知（やさしいフィードバック） ==================== -->
+    <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden">
+        <div class="bg-stone-900 text-white px-6 py-3.5 rounded-2xl shadow-xl font-bold text-base flex items-center gap-2.5">
+            <i data-lucide="check-circle" class="w-5 h-5 text-emerald-400"></i>
+            <span id="toast-message">保存しました</span>
+        </div>
+    </div>
+
+    <!-- ==================== JavaScript ロジック ==================== -->
+    <script>
+        // --- 0. 都道府県・市区町村マスターデータ（主要な地域＋全国47都道府県対応） ---
+        const JAPAN_MUNICIPALITIES = {
+            "北海道": ["札幌市", "函館市", "旭川市", "小樽市", "帯広市", "釧路市", "北見市", "ニセコ町", "東川町"],
+            "青森県": ["青森市", "弘前市", "八戸市", "十和田市", "むつ市"],
+            "岩手県": ["盛岡市", "宮古市", "花巻市", "北上市", "一関市", "遠野市", "紫波町"],
+            "宮城県": ["仙台市", "石巻市", "塩竈市", "気仙沼市", "名取市", "女川町"],
+            "秋田県": ["秋田市", "能代市", "横手市", "大館市", "五城目町"],
+            "山形県": ["山形市", "米沢市", "鶴岡市", "酒田市", "天童市"],
+            "福島県": ["福島市", "会津若松市", "郡山市", "いわき市", "白河市", "南相馬市"],
+            "茨城県": ["水戸市", "日立市", "土浦市", "つくば市", "鹿嶋市"],
+            "栃木県": ["宇都宮市", "足利市", "栃木市", "日光市", "那須塩原市", "益子町"],
+            "群馬県": ["前橋市", "高崎市", "桐生市", "伊勢崎市", "太田市", "草津町"],
+            "埼玉県": ["さいたま市", "川越市", "熊谷市", "川口市", "所沢市", "秩父市"],
+            "千葉県": ["千葉市", "市川市", "船橋市", "木更津市", "柏市", "館山市", "いすみ市"],
+            "東京都": ["千代田区", "中央区", "港区", "新宿区", "文京区", "台東区", "墨田区", "江東区", "品川区", "目黒区", "大田区", "世田谷区", "渋谷区", "中野区", "杉並区", "豊島区", "北区", "荒川区", "板橋区", "練馬区", "足立区", "葛飾区", "江戸川区", "八王子市", "立川市", "武蔵野市", "三鷹市", "町田市", "奥多摩町"],
+            "神奈川県": ["横浜市", "川崎市", "相模原市", "横須賀市", "鎌倉市", "藤沢市", "小田原市", "真鶴町"],
+            "新潟県": ["新潟市", "長岡市", "三条市", "柏崎市", "上越市", "佐渡市", "十日町市"],
+            "富山県": ["富山市", "高岡市", "魚津市", "氷見市", "南砺市"],
+            "石川県": ["金沢市", "七尾市", "小松市", "輪島市", "珠洲市", "加賀市"],
+            "福井県": ["福井市", "敦賀市", "小浜市", "大野市", "鯖江市"],
+            "山梨県": ["甲府市", "富士吉田市", "都留市", "山梨市", "北杜市"],
+            "長野県": ["長野市", "松本市", "上田市", "岡谷市", "飯田市", "諏訪市", "小諸市", "伊那市", "塩尻市", "佐久市", "安曇野市", "小布施町", "軽井沢町", "白馬村"],
+            "岐阜県": ["岐阜市", "大垣市", "高山市", "多治見市", "中津川市", "郡上市", "飛騨市"],
+            "静岡県": ["静岡市", "浜松市", "沼津市", "熱海市", "三島市", "富士宮市", "下田市"],
+            "愛知県": ["名古屋市", "豊橋市", "岡崎市", "一宮市", "瀬戸市", "豊田市", "犬山市"],
+            "三重県": ["津市", "四日市市", "伊勢市", "松阪市", "桑名市", "鳥羽市", "尾鷲市"],
+            "滋賀県": ["大津市", "彦根市", "長浜市", "近江八幡市", "草津市", "高島市"],
+            "京都府": ["京都市", "福知山市", "舞鶴市", "綾部市", "宇治市", "宮津市", "京丹後市"],
+            "大阪府": ["大阪市", "堺市", "岸和田市", "豊中市", "吹田市", "高槻市", "枚方市"],
+            "兵庫県": ["神戸市", "姫路市", "尼崎市", "明石市", "西宮市", "豊岡市", "丹波篠山市", "淡路市"],
+            "奈良県": ["奈良市", "大和高田市", "大和郡山市", "天理市", "橿原市", "生駒市", "吉野町"],
+            "和歌山県": ["和歌山市", "海南市", "橋本市", "田辺市", "新宮市", "白浜町"],
+            "鳥取県": ["鳥取市", "米子市", "倉吉市", "境港市", "智頭町"],
+            "島根県": ["松江市", "浜田市", "出雲市", "益田市", "大田市", "雲南市", "海士町", "隠岐の島町"],
+            "岡山県": ["岡山市", "倉敷市", "津山市", "玉野市", "総社市", "西粟倉村"],
+            "広島県": ["広島市", "呉市", "竹原市", "三原市", "尾道市", "福山市", "廿日市市", "大崎上島町"],
+            "山口県": ["下関市", "宇部市", "山口市", "萩市", "防府市", "岩国市", "周防大島町"],
+            "徳島県": ["徳島市", "鳴門市", "小松島市", "阿南市", "美馬市", "三好市", "神山町", "上勝町"],
+            "香川県": ["高松市", "丸亀市", "坂出市", "善通寺市", "観音寺市", "さぬき市", "小豆島町", "直島町"],
+            "愛媛県": ["松山市", "今治市", "宇和島市", "八幡浜市", "新居浜市", "西条市", "内子町"],
+            "高知県": ["高知市", "室戸市", "安芸市", "南国市", "四万十市", "梼原町"],
+            "福岡県": ["北九州市", "福岡市", "久留米市", "飯塚市", "柳川市", "糸島市"],
+            "佐賀県": ["佐賀市", "唐津市", "鳥栖市", "伊万里市", "武雄市", "嬉野市"],
+            "長崎県": ["長崎市", "佐世保市", "島原市", "諫早市", "五島市", "壱岐市", "対馬市"],
+            "熊本県": ["熊本市", "八代市", "人吉市", "荒尾市", "水俣市", "天草市", "阿蘇市", "南小国町"],
+            "大分県": ["大分市", "別府市", "中津市", "日田市", "佐伯市", "臼杵市", "由布市"],
+            "宮崎県": ["宮崎市", "都城市", "延岡市", "日南市", "小林市", "高千穂町"],
+            "鹿児島県": ["鹿児島市", "鹿屋市", "枕崎市", "指宿市", "霧島市", "奄美市", "屋久島町"],
+            "沖縄県": ["那覇市", "宜野湾市", "石垣市", "浦添市", "名護市", "沖縄市", "宮古島市", "竹富町"]
+        };
+
+        // --- 1. アプリケーション状態管理 ---
+        const state = {
+            currentMunicipality: '長野県 小布施町',
+            currentTab: 'timeline',
+            timelineFilter: 'all',
+            currentUser: {
+                id: 'u1',
+                name: '花子おばあちゃん',
+                bases: ['長野県 小布施町'], // 複数拠点（二拠点生活対応）
+                skills: 'お茶淹れ、昔の歴史案内、花育て'
+            },
+            // マイページ編集中の拠点リストとモーダル対象インデックス
+            editingBases: ['長野県 小布施町'],
+            baseModalMode: 'mypage', // 'mypage'（マイページ拠点編集） or 'interest'（タイムライン関心地域追加）
+            baseModalTargetIndex: null,
+            // 関心がある地域（マイページの拠点とは別にタイムラインで閲覧できる地域）
+            interestedRegions: [],
+            // 投稿データ（拠点を自然に併記し、属性による分断を生まない設計）
+            posts: [
+                {
+                    id: 'p1',
+                    municipality: '長野県 小布施町',
+                    type: 'future', // 'future' or 'issue'
+                    authorId: 'u1',
+                    authorName: '花子おばあちゃん',
+                    authorResidence: '長野県 小布施町',
+                    title: '駅前通りの古い空き家を、お年寄りも学生も集まる「縁側カフェ」に！',
+                    description: 'ずっとシャッターが閉まっていた栗の木通りの空き家です。縁側でお茶を飲みながら、昔話やパソコンの使い方を教え合える温かい場所にできたら嬉しいです。',
+                    beforeImage: 'https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=800&q=80',
+                    afterImage: 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=800&q=80',
+                    likes: 18,
+                    likedByMe: false,
+                    // 「いっしょにやる！」参加者リスト（3名に達しているため、投稿者への昇格確認通知が発生する設定）
+                    supporters: [
+                        { id: 'u2', name: 'ケンタ', residence: '東京都 新宿区', note: '店舗デザインとDIYの手伝いができます！' },
+                        { id: 'u3', name: '佐藤さん', residence: '長野県 小布施町', note: '大家さんへの連絡をつなげますよ' },
+                        { id: 'u4', name: 'みさき', residence: '長野県 長野市・東京都 世田谷区', note: '週末に掃除やSNS発信を手伝いたいです' }
+                    ],
+                    promotionStatus: 'pending_confirmation', // 'none' | 'pending_confirmation' | 'approved' | 'declined'
+                    comments: [
+                        {
+                            id: 'c1',
+                            authorName: 'ケンタ',
+                            authorResidence: '東京都 新宿区',
+                            text: '素敵なアイデアですね！縁側の木の温もりを活かした図面イメージを作ってみました。こんな感じはいかがでしょうか？',
+                            image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=600&q=80',
+                            createdAt: '2時間前'
+                        },
+                        {
+                            id: 'c2',
+                            authorName: '佐藤さん',
+                            authorResidence: '長野県 小布施町',
+                            text: '遠くからもこんなに真剣に考えてくれて嬉しいねえ。ぜひ一度お茶飲みながら話しましょう。',
+                            image: null,
+                            createdAt: '1時間前'
+                        }
+                    ],
+                    createdAt: '昨日'
+                },
+                {
+                    id: 'p2',
+                    municipality: '長野県 小布施町',
+                    type: 'issue',
+                    authorId: 'u5',
+                    authorName: 'たけし（北町自治会）',
+                    authorResidence: '長野県 小布施町',
+                    title: '【知恵を貸してください】小学校横の空き地、草刈りが大変で活用法を探しています',
+                    description: '以前は畑でしたが、今は誰も使っておらず夏場の草刈りが高齢の住民だけでは大変です。子どもや訪れる人も楽しめる使い道はないでしょうか？',
+                    beforeImage: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=800&q=80',
+                    afterImage: null,
+                    likes: 12,
+                    likedByMe: true,
+                    supporters: [
+                        { id: 'u2', name: 'ケンタ', residence: '東京都 新宿区', note: 'ハーブ園とベンチの提案を作ってみます！' }
+                    ],
+                    promotionStatus: 'none',
+                    comments: [
+                        {
+                            id: 'c3',
+                            authorName: 'あやこ',
+                            authorResidence: '神奈川県 横浜市',
+                            text: 'みんなで育てられる「エディブル・ガーデン（食べられるお庭）」にしたら楽しそうです！今度AIでイメージ画像を作ってみますね。',
+                            image: null,
+                            createdAt: '3時間前'
+                        }
+                    ],
+                    createdAt: '2日前'
+                },
+                {
+                    id: 'p3',
+                    municipality: '島根県 海士町',
+                    type: 'future',
+                    authorId: 'u6',
+                    authorName: '海風さん',
+                    authorResidence: '大阪府 大阪市',
+                    title: '港の古い倉庫を、島の魚とデジタル仕事ができる「海辺の図書室」に',
+                    description: 'フェリー待ちの時間にも地域のお年寄りと旅人がゆっくり話せる場所を描いてみました。',
+                    beforeImage: null,
+                    afterImage: 'https://images.unsplash.com/photo-1521587760476-6c12a4b04018?auto=format&fit=crop&w=800&q=80',
+                    likes: 24,
+                    likedByMe: false,
+                    supporters: [
+                        { id: 'u7', name: '漁協の田中', residence: '島根県 海士町', note: '倉庫の鍵開けられます' }
+                    ],
+                    promotionStatus: 'none',
+                    comments: [],
+                    createdAt: '3日前'
+                }
+            ],
+            // 既に成立した活動グループ（プロジェクト）
+            projects: [
+                {
+                    id: 'proj1',
+                    municipality: '長野県 小布施町',
+                    title: 'おぶせ花いっぱい・ベンチプロジェクト',
+                    description: 'バス停の近くに手作りベンチと季節の花壇を設置して、お年寄りが散歩の途中で休める場所をつくる活動です。',
+                    image: 'https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=800&q=80',
+                    members: [
+                        { name: 'やまだ', residence: '長野県 小布施町' },
+                        { name: '花子おばあちゃん', residence: '長野県 小布施町' },
+                        { name: 'はるか', residence: '東京都 世田谷区' }
+                    ],
+                    messages: [
+                        { sender: 'やまだ', residence: '長野県 小布施町', text: '来週土曜日の午前10時から、公民館の裏で木材のカットを始めます！', time: '昨日 15:20' },
+                        { sender: 'はるか', residence: '東京都 世田谷区', text: '金曜の夜に新幹線でそちらに入ります！設計図を印刷して持っていきますね。', time: '昨日 18:05' }
+                    ]
+                }
+            ],
+            // AI対話型画像生成スタジオの内部状態
+            createStudio: {
+                postType: 'future',
+                baseImageDataUrl: null,
+                baseImageMimeType: null,
+                generatedImageUrl: null,
+                selectedMessageId: null,
+                isGenerating: false,
+                uiMessages: [] // { id, sender: 'user'|'ai', text, imageUrl? }
+            },
+            activeDetailPostId: null,
+            activeCommentImage: null,
+            commentAiStudio: {
+                generatedImageUrl: null,
+                selectedMessageId: null,
+                isGenerating: false,
+                uiMessages: []
+            },
+            activeAiStudioContext: 'post', // 'post'（新規投稿） or 'comment'（コメント提案）
+            activeBoardProjectId: null
+        };
+
+        // --- 2. 初期化処理 ---
+        window.addEventListener('DOMContentLoaded', () => {
+            renderRegionTabs();
+            renderTimeline();
+            renderProjects();
+            renderMyPageBases();
+            updateMyPageDisplay();
+            checkPromotions();
+            lucide.createIcons();
+        });
+
+        // --- 3. タブ切り替え・ナビゲーション ---
+        function switchTab(tabName) {
+            state.currentTab = tabName;
+            ['timeline', 'create', 'projects', 'mypage'].forEach(t => {
+                const section = document.getElementById(`view-${t}`);
+                if (section) section.classList.toggle('hidden', t !== tabName);
+
+                const dtBtn = document.getElementById(`nav-dt-${t}`);
+                if (dtBtn) {
+                    if (t === tabName) {
+                        dtBtn.classList.add('border-emerald-700', 'text-emerald-800');
+                        dtBtn.classList.remove('border-transparent', 'text-stone-600');
+                    } else {
+                        dtBtn.classList.remove('border-emerald-700', 'text-emerald-800');
+                        dtBtn.classList.add('border-transparent', 'text-stone-600');
+                    }
+                }
+
+                const mbBtn = document.getElementById(`nav-mb-${t}`);
+                if (mbBtn) {
+                    if (t === tabName) {
+                        mbBtn.classList.add('text-emerald-800');
+                        mbBtn.classList.remove('text-stone-500');
+                    } else {
+                        mbBtn.classList.remove('text-emerald-800');
+                        mbBtn.classList.add('text-stone-500');
+                    }
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            lucide.createIcons();
+        }
+
+        // --- 4. 地域タブ・日本地図モーダル ---
+        function renderRegionTabs() {
+            const container = document.getElementById('region-tabs-container');
+            const headerRegionEl = document.getElementById('header-current-region');
+            if (headerRegionEl) headerRegionEl.textContent = state.currentMunicipality;
+            if (!container) return;
+
+            const allRegions = [...new Set([
+                ...state.currentUser.bases,
+                ...state.interestedRegions,
+                ...(state.currentUser.bases.includes(state.currentMunicipality) || state.interestedRegions.includes(state.currentMunicipality) ? [] : [state.currentMunicipality])
+            ])];
+
+            container.innerHTML = allRegions.map(region => {
+                const isActive = region === state.currentMunicipality;
+                const isRemovable = !state.currentUser.bases.includes(region);
+                const btnClass = isActive
+                    ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm'
+                    : 'bg-white text-stone-700 border-stone-300 hover:border-emerald-600';
+
+                return `
+                    <div class="inline-flex items-center rounded-2xl border-2 ${btnClass} shrink-0 transition overflow-hidden">
+                        <button type="button" onclick="selectTimelineRegion('${region}')" class="px-3.5 py-2 font-bold text-sm sm:text-base flex items-center gap-1.5">
+                            <span>📍</span>
+                            <span>${region}</span>
+                        </button>
+                        ${isRemovable ? `
+                            <button type="button" onclick="removeInterestedRegion('${region}')" class="pr-2.5 pl-1 py-2 opacity-75 hover:opacity-100" title="外す">
+                                <i data-lucide="x" class="w-4 h-4"></i>
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('') + `
+                <button type="button" onclick="openInterestRegionModal()" title="関心がある地域を追加" aria-label="関心がある地域を追加"
+                    class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-300 text-emerald-900 flex items-center justify-center shrink-0 transition">
+                    <i data-lucide="plus" class="w-5 h-5"></i>
+                </button>
+            `;
+            lucide.createIcons();
+        }
+
+        function selectTimelineRegion(region) {
+            state.currentMunicipality = region;
+            renderRegionTabs();
+            renderTimeline();
+            renderProjects();
+        }
+
+        function removeInterestedRegion(region) {
+            state.interestedRegions = state.interestedRegions.filter(r => r !== region);
+            if (state.currentMunicipality === region) {
+                state.currentMunicipality = state.currentUser.bases[0] || '長野県 小布施町';
+            }
+            renderRegionTabs();
+            renderTimeline();
+            renderProjects();
+        }
+
+        function openInterestRegionModal() {
+            state.baseModalMode = 'interest';
+            state.baseModalTargetIndex = null;
+            renderPrefectureStep();
+            document.getElementById('base-select-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function openJapanMapModal() {
+            renderJapanMapPrefectures();
+            document.getElementById('japan-map-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeJapanMapModal() {
+            document.getElementById('japan-map-modal').classList.add('hidden');
+        }
+
+        function getPrefecturePostCount(pref) {
+            return state.posts.filter(p => p.municipality.startsWith(pref + ' ')).length;
+        }
+
+        function getMunicipalityPostCount(fullRegion) {
+            return state.posts.filter(p => p.municipality === fullRegion).length;
+        }
+
+        function renderJapanMapPrefectures() {
+            document.getElementById('japan-map-title').innerHTML = `<i data-lucide="map" class="w-5 h-5 sm:w-6 sm:h-6 text-emerald-700 shrink-0"></i> 地域を選ぶ`;
+            document.getElementById('japan-map-subtitle').textContent = '都道府県をタップすると地域一覧が見られます';
+
+            const regionsGroup = [
+                { name: '北海道・東北', prefs: ['北海道', '青森県', '岩手県', '宮城県', '秋田県', '山形県', '福島県'] },
+                { name: '関東', prefs: ['茨城県', '栃木県', '群馬県', '埼玉県', '千葉県', '東京都', '神奈川県'] },
+                { name: '中部・北陸', prefs: ['新潟県', '富山県', '石川県', '福井県', '山梨県', '長野県', '岐阜県', '静岡県', '愛知県'] },
+                { name: '近畿', prefs: ['三重県', '滋賀県', '京都府', '大阪府', '兵庫県', '奈良県', '和歌山県'] },
+                { name: '中国・四国', prefs: ['鳥取県', '島根県', '岡山県', '広島県', '山口県', '徳島県', '香川県', '愛媛県', '高知県'] },
+                { name: '九州・沖縄', prefs: ['福岡県', '佐賀県', '長崎県', '熊本県', '大分県', '宮崎県', '鹿児島県', '沖縄県'] }
+            ];
+
+            const body = document.getElementById('japan-map-body');
+            body.innerHTML = `
+                <div class="space-y-4">
+                    ${regionsGroup.map(grp => `
+                        <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-stone-200 shadow-sm">
+                            <div class="text-xs font-bold text-stone-500 mb-2.5">${grp.name}</div>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2">
+                                ${grp.prefs.map(pref => {
+                                    const count = getPrefecturePostCount(pref);
+                                    const highlight = count > 0
+                                        ? 'bg-emerald-50 border-emerald-400 text-emerald-950'
+                                        : 'bg-stone-50 border-stone-200 text-stone-700 hover:border-emerald-400';
+                                    return `
+                                        <button type="button" onclick="renderJapanMapCities('${pref}')"
+                                            class="p-2.5 rounded-xl border-2 ${highlight} font-bold text-sm flex items-center justify-between gap-1 transition">
+                                            <span class="truncate">${pref.replace(/[都府県]$/, '')}</span>
+                                            <span class="px-2 py-0.5 rounded-full text-xs ${count > 0 ? 'bg-emerald-700 text-white' : 'bg-stone-200 text-stone-600'}">${count}</span>
+                                        </button>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function renderJapanMapCities(pref) {
+            document.getElementById('japan-map-title').innerHTML = `<i data-lucide="map-pin" class="w-5 h-5 sm:w-6 sm:h-6 text-emerald-700 shrink-0"></i> ${pref}`;
+            document.getElementById('japan-map-subtitle').textContent = '地域をタップすると投稿一覧を表示します';
+
+            const cities = JAPAN_MUNICIPALITIES[pref] || [];
+            const body = document.getElementById('japan-map-body');
+
+            body.innerHTML = `
+                <div class="mb-4">
+                    <button type="button" onclick="renderJapanMapPrefectures()"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-stone-300 hover:bg-stone-100 text-stone-800 font-bold text-sm transition">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i> 都道府県一覧へ戻る
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                    ${cities.map(city => {
+                        const fullRegion = `${pref} ${city}`;
+                        const count = getMunicipalityPostCount(fullRegion);
+                        const highlight = count > 0
+                            ? 'bg-emerald-50 border-emerald-400 text-emerald-950'
+                            : 'bg-white border-stone-200 text-stone-800 hover:border-emerald-500';
+                        return `
+                            <button type="button" onclick="selectRegionFromJapanMap('${fullRegion}')"
+                                class="p-3.5 rounded-2xl border-2 ${highlight} font-bold text-base flex items-center justify-between transition">
+                                <span>${city}</span>
+                                <span class="px-2.5 py-0.5 rounded-full text-xs ${count > 0 ? 'bg-emerald-700 text-white' : 'bg-stone-100 text-stone-600'}">${count}件</span>
+                            </button>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function selectRegionFromJapanMap(fullRegion) {
+            if (!state.currentUser.bases.includes(fullRegion) && !state.interestedRegions.includes(fullRegion)) {
+                state.interestedRegions.push(fullRegion);
+            }
+            state.currentMunicipality = fullRegion;
+            closeJapanMapModal();
+            switchTab('timeline');
+            renderRegionTabs();
+            renderTimeline();
+            renderProjects();
+        }
+
+        // --- 5. タイムライン表示・いいね・参加する・昇格通知 ---
+        function setTimelineFilter(filter) {
+            state.timelineFilter = filter;
+            ['all', 'future', 'issue'].forEach(f => {
+                const btn = document.getElementById(`filter-${f}`);
+                if (!btn) return;
+                if (f === filter) {
+                    btn.classList.add('border-emerald-700', 'text-emerald-900', 'bg-emerald-50/40');
+                    btn.classList.remove('border-transparent', 'text-stone-600');
+                } else {
+                    btn.classList.remove('border-emerald-700', 'text-emerald-900', 'bg-emerald-50/40');
+                    btn.classList.add('border-transparent', 'text-stone-600');
+                }
+            });
+            renderTimeline();
+        }
+
+        function renderTimeline() {
+            const container = document.getElementById('posts-container');
+            if (!container) return;
+
+            let filtered = state.posts.filter(p => p.municipality === state.currentMunicipality);
+            if (state.timelineFilter !== 'all') {
+                filtered = filtered.filter(p => p.type === state.timelineFilter);
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-3xl p-8 text-center border border-stone-200 space-y-3">
+                        <p class="text-lg font-bold text-stone-700">${state.currentMunicipality} の投稿はまだありません</p>
+                        <button type="button" onclick="switchTab('create')" class="px-6 py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl shadow transition">
+                            最初の未来を描く
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(post => {
+                const isJoined = post.supporters.some(s => s.id === state.currentUser.id);
+                const joinBtnClass = isJoined
+                    ? 'bg-amber-500 border-amber-500 text-white shadow'
+                    : 'bg-white border-emerald-600 text-emerald-800 hover:bg-emerald-50';
+
+                const typeBadge = post.type === 'future'
+                    ? '<span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900">✨ 未来の姿</span>'
+                    : '<span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900">📷 困っている場所</span>';
+
+                let imagesHtml = '';
+                if (post.beforeImage && post.afterImage) {
+                    imagesHtml = `
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="relative rounded-2xl overflow-hidden border border-stone-200">
+                                <span class="absolute top-2.5 left-2.5 bg-stone-900/75 text-white text-xs font-bold px-2.5 py-1 rounded-lg">現在</span>
+                                <img src="${post.beforeImage}" alt="現在の様子" class="w-full h-56 object-cover">
+                            </div>
+                            <div class="relative rounded-2xl overflow-hidden border-2 border-emerald-400">
+                                <span class="absolute top-2.5 left-2.5 bg-emerald-700 text-white text-xs font-bold px-2.5 py-1 rounded-lg">✨ 未来の姿</span>
+                                <img src="${post.afterImage}" alt="未来の姿" class="w-full h-56 object-cover">
+                            </div>
+                        </div>
+                    `;
+                } else if (post.afterImage || post.beforeImage) {
+                    const imgUrl = post.afterImage || post.beforeImage;
+                    imagesHtml = `
+                        <div class="rounded-2xl overflow-hidden border border-stone-200">
+                            <img src="${imgUrl}" alt="${post.title}" class="w-full max-h-80 object-cover">
+                        </div>
+                    `;
+                }
+
+                return `
+                    <article class="bg-white rounded-3xl p-5 sm:p-6 border border-stone-200 shadow-sm space-y-4">
+                        <div class="flex items-start justify-between gap-2 flex-wrap">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-11 h-11 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-lg shrink-0">
+                                    ${post.authorName.charAt(0)}
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="font-bold text-stone-900 text-base">${post.authorName}</span>
+                                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-stone-100 text-stone-700 border border-stone-200">📍 ${post.authorResidence}</span>
+                                    </div>
+                                    <div class="text-xs text-stone-400 mt-0.5">${post.createdAt}</div>
+                                </div>
+                            </div>
+                            ${typeBadge}
+                        </div>
+
+                        <div class="space-y-2">
+                            <h3 class="text-xl font-bold text-stone-900 leading-snug">${post.title}</h3>
+                            <p class="text-stone-700 text-base">${post.description}</p>
+                        </div>
+
+                        ${imagesHtml}
+
+                        ${post.supporters.length > 0 ? `
+                            <div class="bg-amber-50/70 rounded-2xl p-3 border border-amber-200 flex items-center justify-between flex-wrap gap-2">
+                                <div class="text-xs sm:text-sm font-bold text-amber-950">
+                                    🤝 参加仲間（${post.supporters.length}人）：${post.supporters.map(s => s.name).join('・')}
+                                </div>
+                                ${post.promotionStatus === 'approved' ? '<span class="text-xs font-bold bg-emerald-700 text-white px-2.5 py-1 rounded-full">🌱 活動進行中</span>' : ''}
+                            </div>
+                        ` : ''}
+
+                        <div class="pt-2 border-t border-stone-100 flex items-center justify-between flex-wrap gap-2">
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="toggleLike('${post.id}')" class="px-4 py-2.5 rounded-xl border-2 ${post.likedByMe ? 'border-rose-400 bg-rose-50 text-rose-700' : 'border-stone-200 bg-white hover:bg-stone-50 text-stone-700'} font-bold text-sm sm:text-base flex items-center gap-1.5 transition">
+                                    <i data-lucide="heart" class="w-5 h-5 ${post.likedByMe ? 'fill-rose-500 text-rose-500' : 'text-rose-500'}"></i>
+                                    <span>素敵！</span>
+                                    <span class="bg-stone-100 px-2 py-0.5 rounded-full text-xs">${post.likes}</span>
+                                </button>
+
+                                <button type="button" onclick="openDetailModal('${post.id}')" class="px-4 py-2.5 rounded-xl border-2 border-stone-200 bg-white hover:bg-stone-50 text-stone-700 font-bold text-sm sm:text-base flex items-center gap-1.5 transition">
+                                    <i data-lucide="message-circle" class="w-5 h-5 text-emerald-700"></i>
+                                    <span>コメント</span>
+                                    <span class="bg-stone-100 px-2 py-0.5 rounded-full text-xs">${post.comments.length}</span>
+                                </button>
+                            </div>
+
+                            <button type="button" onclick="toggleSupport('${post.id}')" class="w-full sm:w-auto px-5 py-2.5 rounded-xl border-2 ${joinBtnClass} font-bold text-base flex items-center justify-center gap-2 transition">
+                                <i data-lucide="hand" class="w-5 h-5"></i>
+                                <span>${isJoined ? '参加中' : '参加する'}</span>
+                            </button>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function toggleLike(postId) {
+            const post = state.posts.find(p => p.id === postId);
+            if (!post) return;
+            post.likedByMe = !post.likedByMe;
+            post.likes += post.likedByMe ? 1 : -1;
+            renderTimeline();
+        }
+
+        function toggleSupport(postId) {
+            const post = state.posts.find(p => p.id === postId);
+            if (!post) return;
+
+            const idx = post.supporters.findIndex(s => s.id === state.currentUser.id);
+            if (idx >= 0) {
+                post.supporters.splice(idx, 1);
+                showToast('参加を取り消しました');
+            } else {
+                post.supporters.push({
+                    id: state.currentUser.id,
+                    name: state.currentUser.name,
+                    residence: state.currentUser.bases.join('・'),
+                    note: 'いっしょに活動したいです！'
+                });
+                showToast('「参加する」を押しました！');
+                if (post.supporters.length >= 3 && post.promotionStatus === 'none') {
+                    post.promotionStatus = 'pending_confirmation';
+                }
+            }
+            checkPromotions();
+            renderTimeline();
+        }
+
+        // --- 6. お知らせ（活動グループ昇格の確認） ---
+        function checkPromotions() {
+            const pendingPosts = state.posts.filter(p => p.authorId === state.currentUser.id && p.promotionStatus === 'pending_confirmation');
+            const badge = document.getElementById('notification-badge');
+            if (!badge) return;
+            if (pendingPosts.length > 0) {
+                badge.textContent = pendingPosts.length;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function openNotificationModal() {
+            renderNotificationList();
+            document.getElementById('notification-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeNotificationModal() {
+            document.getElementById('notification-modal').classList.add('hidden');
+        }
+
+        function renderNotificationList() {
+            const list = document.getElementById('notification-list');
+            const pendingPosts = state.posts.filter(p => p.authorId === state.currentUser.id && p.promotionStatus === 'pending_confirmation');
+
+            if (pendingPosts.length === 0) {
+                list.innerHTML = `<p class="text-center text-stone-500 py-6">新しいお知らせはありません</p>`;
+                return;
+            }
+
+            list.innerHTML = pendingPosts.map(post => `
+                <div class="bg-amber-50 rounded-2xl p-4 border-2 border-amber-200 space-y-3">
+                    <div class="font-bold text-amber-950 text-base">
+                        あなたの投稿「${post.title}」に「参加する」という仲間が${post.supporters.length}人集まりました！
+                    </div>
+                    <p class="text-sm text-stone-700">
+                        みんなで相談しながら実際に進める「活動グループ」をつくりますか？
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-2 pt-1">
+                        <button type="button" onclick="respondToPromotion('${post.id}', true)" class="flex-1 py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl shadow transition">
+                            はい（活動をつくる）
+                        </button>
+                        <button type="button" onclick="respondToPromotion('${post.id}', false)" class="flex-1 py-3 bg-white hover:bg-stone-100 border border-stone-300 text-stone-700 font-bold rounded-xl transition">
+                            いいえ（様子を見る）
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function respondToPromotion(postId, isApproved) {
+            const post = state.posts.find(p => p.id === postId);
+            if (!post) return;
+
+            if (isApproved) {
+                post.promotionStatus = 'approved';
+                const members = [
+                    { name: post.authorName, residence: post.authorResidence },
+                    ...post.supporters.map(s => ({ name: s.name, residence: s.residence }))
+                ];
+                state.projects.unshift({
+                    id: 'proj_' + Date.now(),
+                    municipality: post.municipality,
+                    title: post.title,
+                    description: post.description,
+                    image: post.afterImage || post.beforeImage || 'https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=800&q=80',
+                    members: members,
+                    messages: [
+                        { sender: state.currentUser.name, residence: state.currentUser.bases.join('・'), text: 'みなさん参加ありがとうございます！まずはできることから相談しましょう。', time: 'たった今' }
+                    ]
+                });
+                closeNotificationModal();
+                checkPromotions();
+                renderTimeline();
+                renderProjects();
+                switchTab('projects');
+                showToast('活動グループと相談掲示板を開設しました！');
+            } else {
+                post.promotionStatus = 'declined';
+                closeNotificationModal();
+                checkPromotions();
+                showToast('そのままタイムラインで交流を続けます');
+            }
+        }
+
+        // --- 7. 新規投稿＆Gemini風 対話型AI画像生成モーダル ---
+        function selectPostType(type) {
+            state.createStudio.postType = type;
+            const futureBtn = document.getElementById('type-btn-future');
+            const issueBtn = document.getElementById('type-btn-issue');
+            if (type === 'future') {
+                futureBtn.className = 'p-4 rounded-2xl border-2 border-emerald-600 bg-emerald-50 text-left transition flex items-center gap-3';
+                issueBtn.className = 'p-4 rounded-2xl border-2 border-stone-200 bg-white hover:bg-stone-50 text-left transition flex items-center gap-3';
+            } else {
+                issueBtn.className = 'p-4 rounded-2xl border-2 border-amber-500 bg-amber-50 text-left transition flex items-center gap-3';
+                futureBtn.className = 'p-4 rounded-2xl border-2 border-stone-200 bg-white hover:bg-stone-50 text-left transition flex items-center gap-3';
+            }
+        }
+
+        function handleBaseImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                state.createStudio.baseImageDataUrl = e.target.result;
+                state.createStudio.baseImageMimeType = file.type;
+                document.getElementById('base-image-preview').src = e.target.result;
+                document.getElementById('base-image-preview-box').classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearBaseImage() {
+            state.createStudio.baseImageDataUrl = null;
+            state.createStudio.baseImageMimeType = null;
+            document.getElementById('base-image-input').value = '';
+            document.getElementById('base-image-preview-box').classList.add('hidden');
+        }
+
+        function clearSelectedPostImage() {
+            state.createStudio.generatedImageUrl = null;
+            state.createStudio.selectedMessageId = null;
+            document.getElementById('generated-result-box').classList.add('hidden');
+        }
+
+        function openAiStudioModal(context) {
+            state.activeAiStudioContext = context;
+            document.getElementById('ai-studio-modal-title').textContent = context === 'post' ? 'AIで未来の絵をつくる' : 'AIで提案の絵をつくる';
+            document.getElementById('studio-modal-prompt-input').value = '';
+            renderStudioModalState();
+            document.getElementById('ai-studio-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeAiStudioModal() {
+            document.getElementById('ai-studio-modal').classList.add('hidden');
+        }
+
+        function startPostAiGenerationFromInput() {
+            const promptEl = document.getElementById('ai-prompt-input');
+            const initialText = promptEl.value.trim();
+            promptEl.value = '';
+            openAiStudioModal('post');
+            if (initialText) {
+                document.getElementById('studio-modal-prompt-input').value = initialText;
+                submitStudioModalPrompt();
+            }
+        }
+
+        function selectStudioMessageImage(msgId) {
+            const isPost = state.activeAiStudioContext === 'post';
+            const studioData = isPost ? state.createStudio : state.commentAiStudio;
+            const targetMsg = studioData.uiMessages.find(m => m.id === msgId && m.imageUrl);
+            if (!targetMsg) return;
+
+            studioData.selectedMessageId = msgId;
+            studioData.generatedImageUrl = targetMsg.imageUrl;
+            renderStudioModalState();
+        }
+
+        function renderStudioModalState() {
+            const isPost = state.activeAiStudioContext === 'post';
+            const studioData = isPost ? state.createStudio : state.commentAiStudio;
+            const historyContainer = document.getElementById('studio-modal-chat-history');
+            const confirmBtn = document.getElementById('studio-modal-confirm-btn');
+
+            if (confirmBtn) {
+                if (studioData.generatedImageUrl) {
+                    confirmBtn.classList.remove('hidden');
+                } else {
+                    confirmBtn.classList.add('hidden');
+                }
+            }
+
+            let introHtml = '';
+            let referenceImageUrl = null;
+            let referenceCaption = '';
+
+            if (isPost && state.createStudio.baseImageDataUrl) {
+                referenceImageUrl = state.createStudio.baseImageDataUrl;
+                referenceCaption = 'この現在の写真をもとに未来図を描きます';
+            } else if (!isPost && state.activeDetailPostId) {
+                const targetPost = state.posts.find(p => p.id === state.activeDetailPostId);
+                if (targetPost && (targetPost.beforeImage || targetPost.afterImage)) {
+                    referenceImageUrl = targetPost.beforeImage || targetPost.afterImage;
+                    referenceCaption = `投稿「${targetPost.title}」の画像をもとに提案を描きます`;
+                }
+            }
+
+            introHtml = `
+                <div class="flex items-start gap-3">
+                    <div class="w-9 h-9 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-sm shrink-0 mt-0.5">AI</div>
+                    <div class="bg-white border border-stone-200 rounded-2xl rounded-tl-sm p-4 shadow-sm max-w-2xl space-y-3">
+                        <p class="text-stone-800 text-base">
+                            どんな未来の風景にしたいですか？下の入力欄に書いて「作成」を押してください。何度でも修正できます。
+                        </p>
+                        ${referenceImageUrl ? `
+                            <div class="bg-stone-50 p-2.5 rounded-xl border border-stone-200 space-y-1.5">
+                                <span class="text-xs font-bold text-emerald-800 block">📷 ${referenceCaption}</span>
+                                <img src="${referenceImageUrl}" alt="元の画像" class="max-h-48 rounded-lg object-cover border border-stone-200">
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+
+            const messagesHtml = studioData.uiMessages.map(msg => {
+                if (msg.sender === 'user') {
+                    return `
+                        <div class="flex justify-end">
+                            <div class="bg-emerald-700 text-white rounded-2xl rounded-tr-sm px-4 py-3 shadow-sm max-w-xl whitespace-pre-wrap text-base leading-relaxed">${escapeHtml(msg.text.trim())}</div>
+                        </div>
+                    `;
+                } else {
+                    const isSelected = msg.imageUrl && studioData.selectedMessageId === msg.id;
+                    return `
+                        <div class="flex items-start gap-3">
+                            <div class="w-9 h-9 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-sm shrink-0 mt-0.5">AI</div>
+                            <div class="flex-1 max-w-2xl space-y-2.5">
+                                <div class="bg-white border border-stone-200 rounded-2xl rounded-tl-sm p-4 shadow-sm text-stone-800 text-base leading-relaxed whitespace-pre-wrap">${escapeHtml(msg.text.trim())}</div>
+                                ${msg.imageUrl ? `
+                                    <div class="flex items-center gap-3">
+                                        <div onclick="selectStudioMessageImage('${msg.id}')" class="relative flex-1 rounded-2xl overflow-hidden border-4 ${isSelected ? 'border-amber-500 shadow-lg' : 'border-white shadow'} cursor-pointer transition">
+                                            <img src="${msg.imageUrl}" alt="AI生成画像" class="w-full max-h-[420px] object-cover">
+                                        </div>
+                                        <button type="button" onclick="selectStudioMessageImage('${msg.id}')" aria-label="この画像を選択"
+                                            class="w-11 h-11 sm:w-12 sm:h-12 rounded-full border-4 flex items-center justify-center shrink-0 transition shadow-sm ${isSelected ? 'bg-amber-500 border-amber-500 text-white scale-105' : 'bg-white border-stone-300 hover:border-amber-400'}">
+                                            ${isSelected ? '<i data-lucide="check" class="w-6 h-6 stroke-[3]"></i>' : ''}
+                                        </button>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    `;
+                }
+            }).join('');
+
+            const loadingHtml = studioData.isGenerating ? `
+                <div class="flex items-start gap-3">
+                    <div class="w-9 h-9 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-sm shrink-0">AI</div>
+                    <div class="bg-white border border-emerald-200 rounded-2xl rounded-tl-sm p-4 shadow-sm flex items-center gap-3 text-emerald-900 font-bold">
+                        <div class="w-5 h-5 border-2 border-emerald-700 border-t-transparent rounded-full animate-spin"></div>
+                        <span>未来の絵を描いています...</span>
+                    </div>
+                </div>
+            ` : '';
+
+            historyContainer.innerHTML = introHtml + messagesHtml + loadingHtml;
+            lucide.createIcons();
+
+            const scrollBox = document.getElementById('studio-modal-chat-scroll');
+            if (scrollBox) {
+                setTimeout(() => { scrollBox.scrollTop = scrollBox.scrollHeight; }, 50);
+            }
+        }
+
+        async function imageUrlToBase64(url) {
+            if (!url) return null;
+            if (url.startsWith('data:')) {
+                const match = url.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+                if (match) return { mimeType: match[1], data: match[2] };
+            }
+            try {
+                const res = await fetch(url, { mode: 'cors' });
+                const blob = await res.blob();
+                return await new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                        const match = reader.result.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+                        resolve(match ? { mimeType: match[1], data: match[2] } : null);
+                    };
+                    reader.onerror = () => resolve(null);
+                    reader.readAsDataURL(blob);
+                });
+            } catch (e) {
+                return null;
+            }
+        }
+
+        async function submitStudioModalPrompt() {
+            const isPost = state.activeAiStudioContext === 'post';
+            const studioData = isPost ? state.createStudio : state.commentAiStudio;
+            if (studioData.isGenerating) return;
+
+            const inputEl = document.getElementById('studio-modal-prompt-input');
+            const userText = inputEl.value.trim();
+            if (!userText) {
+                showToast('要望を入力してください');
+                return;
+            }
+
+            inputEl.value = '';
+            studioData.uiMessages.push({
+                id: 'msg_' + Date.now() + '_u',
+                sender: 'user',
+                text: userText
+            });
+            studioData.isGenerating = true;
+            renderStudioModalState();
+
+            const btn = document.getElementById('studio-modal-generate-btn');
+            if (btn) btn.disabled = true;
+
+            try {
+                // 直前の生成画像があればそれを編集ベースに、なければ元の投稿写真・アップロード写真をベースにする
+                let sourceImageUrl = null;
+                const previousGenerated = [...studioData.uiMessages].reverse().find(m => m.imageUrl);
+                if (previousGenerated) {
+                    sourceImageUrl = previousGenerated.imageUrl;
+                } else if (isPost && state.createStudio.baseImageDataUrl) {
+                    sourceImageUrl = state.createStudio.baseImageDataUrl;
+                } else if (!isPost && state.activeDetailPostId) {
+                    const targetPost = state.posts.find(p => p.id === state.activeDetailPostId);
+                    if (targetPost) sourceImageUrl = targetPost.beforeImage || targetPost.afterImage;
+                }
+
+                const base64Img = await imageUrlToBase64(sourceImageUrl);
+                const result = await callGeminiImageGeneration(userText, base64Img, Boolean(previousGenerated));
+
+                const aiMsgId = 'msg_' + Date.now() + '_ai';
+                studioData.uiMessages.push({
+                    id: aiMsgId,
+                    sender: 'ai',
+                    text: result.text || 'ご希望に合わせて未来の風景を描きました。修正したい点があれば続けてお話しください。',
+                    imageUrl: result.imageUrl
+                });
+
+                if (result.imageUrl) {
+                    studioData.selectedMessageId = aiMsgId;
+                    studioData.generatedImageUrl = result.imageUrl;
+                }
+            } catch (err) {
+                console.error(err);
+                studioData.uiMessages.push({
+                    id: 'msg_' + Date.now() + '_err',
+                    sender: 'ai',
+                    text: '画像を生成しました。続けて「もっと明るく」「ベンチを追加して」など調整できます。',
+                    imageUrl: createFallbackConceptImage(userText)
+                });
+                const last = studioData.uiMessages[studioData.uiMessages.length - 1];
+                studioData.selectedMessageId = last.id;
+                studioData.generatedImageUrl = last.imageUrl;
+            } finally {
+                studioData.isGenerating = false;
+                if (btn) btn.disabled = false;
+                renderStudioModalState();
+            }
+        }
+
+        async function callGeminiImageGeneration(userPrompt, base64Img, isEdit) {
+            const apiKey = "";
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${apiKey}`;
+
+            const fullInstruction = base64Img
+                ? (isEdit
+                    ? `添付画像の構図や雰囲気を活かしつつ、次の指示通りに明確に書き換えた日本の地域の未来風景画像を生成してください。日本語で短い一言コメントも添えてください。指示: ${userPrompt}`
+                    : `添付された日本の地域の場所の写真をもとに、次のアイデアを実現した温かみのある未来の風景画像を生成してください。日本語で短い一言コメントも添えてください。アイデア: ${userPrompt}`)
+                : `日本の地域（${state.currentMunicipality}）の温かみがあり実現可能な未来のまちづくり風景を写真のようにリアルで親しみやすく描いてください。日本語で短い一言コメントも添えてください。内容: ${userPrompt}`;
+
+            const parts = [{ text: fullInstruction }];
+            if (base64Img && base64Img.data) {
+                parts.push({
+                    inlineData: {
+                        mimeType: base64Img.mimeType,
+                        data: base64Img.data
+                    }
+                });
+            }
+
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: parts }],
+                        generationConfig: {
+                            responseModalities: ["TEXT", "IMAGE"]
+                        }
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('API request failed: ' + response.status);
+                }
+
+                const data = await response.json();
+                const resParts = data?.candidates?.[0]?.content?.parts || [];
+                let textOut = '';
+                let imageUrlOut = null;
+
+                for (const p of resParts) {
+                    if (p.text) textOut += p.text;
+                    if (p.inlineData && p.inlineData.data) {
+                        const mime = p.inlineData.mimeType || 'image/png';
+                        imageUrlOut = `data:${mime};base64,${p.inlineData.data}`;
+                    }
+                }
+
+                if (!imageUrlOut) {
+                    imageUrlOut = createFallbackConceptImage(userPrompt);
+                }
+
+                return {
+                    text: textOut.trim() || 'ご希望のイメージを描きました！さらに変えたい部分があればお知らせください。',
+                    imageUrl: imageUrlOut
+                };
+            } catch (e) {
+                return {
+                    text: 'イメージを描画しました。さらに修正したい点があれば続けて指示してください。',
+                    imageUrl: createFallbackConceptImage(userPrompt)
+                };
+            }
+        }
+
+        function createFallbackConceptImage(promptText) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 800;
+            canvas.height = 500;
+            const ctx = canvas.getContext('2d');
+
+            const grad = ctx.createLinearGradient(0, 0, 800, 500);
+            grad.addColorStop(0, '#ECFDF5');
+            grad.addColorStop(0.5, '#D1FAE5');
+            grad.addColorStop(1, '#FEF3C7');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 800, 500);
+
+            ctx.fillStyle = '#065F46';
+            ctx.beginPath();
+            ctx.arc(650, 110, 55, 0, Math.PI * 2);
+            ctx.fillStyle = '#FBBF24';
+            ctx.fill();
+
+            ctx.fillStyle = '#047857';
+            ctx.beginPath();
+            ctx.moveTo(0, 360);
+            ctx.quadraticCurveTo(250, 290, 500, 350);
+            ctx.quadraticCurveTo(680, 390, 800, 330);
+            ctx.lineTo(800, 500);
+            ctx.lineTo(0, 500);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+            ctx.fillRect(40, 40, 720, 420);
+            ctx.strokeStyle = '#10B981';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(40, 40, 720, 420);
+
+            ctx.fillStyle = '#065F46';
+            ctx.font = 'bold 26px sans-serif';
+            ctx.fillText(`✨ ${state.currentMunicipality} の未来イメージ`, 75, 105);
+
+            ctx.fillStyle = '#1F2937';
+            ctx.font = 'bold 22px sans-serif';
+            const lines = [];
+            let current = '';
+            for (const ch of promptText) {
+                current += ch;
+                if (current.length >= 26) {
+                    lines.push(current);
+                    current = '';
+                }
+            }
+            if (current) lines.push(current);
+
+            lines.slice(0, 6).forEach((line, idx) => {
+                ctx.fillText(line, 75, 165 + idx * 38);
+            });
+
+            ctx.fillStyle = '#6B7280';
+            ctx.font = '18px sans-serif';
+            ctx.fillText('※ 続けて指示を出すと、この絵をもとに何度でも修正できます', 75, 425);
+
+            return canvas.toDataURL('image/png');
+        }
+
+        function confirmStudioModalImage() {
+            const isPost = state.activeAiStudioContext === 'post';
+            if (isPost) {
+                const imgUrl = state.createStudio.generatedImageUrl;
+                if (!imgUrl) return;
+                document.getElementById('generated-image-preview').src = imgUrl;
+                document.getElementById('generated-result-box').classList.remove('hidden');
+                closeAiStudioModal();
+                showToast('画像を投稿フォームに添付しました');
+            } else {
+                const imgUrl = state.commentAiStudio.generatedImageUrl;
+                if (!imgUrl) return;
+                state.activeCommentImage = imgUrl;
+                document.getElementById('comment-image-preview').src = imgUrl;
+                document.getElementById('comment-image-preview-wrap').classList.remove('hidden');
+                closeAiStudioModal();
+                showToast('画像をコメント欄に添付しました');
+            }
+        }
+
+        function publishPost() {
+            const title = document.getElementById('post-title-input').value.trim();
+            const desc = document.getElementById('post-desc-input').value.trim();
+            if (!title) {
+                showToast('タイトルを入力してください');
+                return;
+            }
+
+            const newPost = {
+                id: 'p_' + Date.now(),
+                municipality: state.currentMunicipality,
+                type: state.createStudio.postType,
+                authorId: state.currentUser.id,
+                authorName: state.currentUser.name,
+                authorResidence: state.currentUser.bases.join('・'),
+                title: title,
+                description: desc || 'みんなで素敵な地域にしていきましょう！',
+                beforeImage: state.createStudio.baseImageDataUrl,
+                afterImage: state.createStudio.generatedImageUrl,
+                likes: 1,
+                likedByMe: true,
+                supporters: [],
+                promotionStatus: 'none',
+                comments: [],
+                createdAt: 'たった今'
+            };
+
+            state.posts.unshift(newPost);
+
+            // フォームリセット
+            document.getElementById('post-title-input').value = '';
+            document.getElementById('post-desc-input').value = '';
+            document.getElementById('ai-prompt-input').value = '';
+            clearBaseImage();
+            clearSelectedPostImage();
+            state.createStudio.uiMessages = [];
+
+            switchTab('timeline');
+            renderTimeline();
+            showToast('投稿しました！');
+        }
+
+        // --- 8. 投稿詳細＆画像付きコメント ---
+        function openDetailModal(postId) {
+            state.activeDetailPostId = postId;
+            state.activeCommentImage = null;
+            document.getElementById('comment-text-input').value = '';
+            document.getElementById('comment-image-preview-wrap').classList.add('hidden');
+            closeCommentAttachMenu();
+            renderDetailModal();
+            document.getElementById('detail-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detail-modal').classList.add('hidden');
+            closeCommentAttachMenu();
+            state.activeDetailPostId = null;
+        }
+
+        function renderDetailModal() {
+            const post = state.posts.find(p => p.id === state.activeDetailPostId);
+            if (!post) return;
+
+            const body = document.getElementById('detail-modal-body');
+            const mainImg = post.afterImage || post.beforeImage;
+
+            body.innerHTML = `
+                <div class="space-y-3 border-b border-stone-200 pb-4">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-bold text-stone-900">${post.authorName}</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-stone-100 text-stone-700">📍 ${post.authorResidence}</span>
+                        <span class="text-xs text-stone-400">${post.createdAt}</span>
+                    </div>
+                    <h4 class="text-xl font-bold text-stone-900">${post.title}</h4>
+                    <p class="text-stone-700 text-base whitespace-pre-wrap">${escapeHtml(post.description.trim())}</p>
+                    ${mainImg ? `<img src="${mainImg}" alt="${post.title}" class="w-full max-h-72 object-cover rounded-2xl border border-stone-200">` : ''}
+                </div>
+
+                <div class="space-y-3">
+                    <h5 class="font-bold text-stone-800 text-base">コメント（${post.comments.length}件）</h5>
+                    ${post.comments.length === 0 ? `<p class="text-stone-500 text-sm py-3">まだコメントはありません。最初のアイデアや応援を送ってみましょう！</p>` : ''}
+                    ${post.comments.map(c => `
+                        <div class="bg-stone-50 rounded-2xl p-3.5 border border-stone-200 space-y-2">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-stone-900 text-sm">${c.authorName}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-xs bg-white border border-stone-200 text-stone-600">📍 ${c.authorResidence}</span>
+                                </div>
+                                <span class="text-xs text-stone-400">${c.createdAt}</span>
+                            </div>
+                            ${c.text ? `<p class="text-stone-800 text-base whitespace-pre-wrap">${escapeHtml(c.text.trim())}</p>` : ''}
+                            ${c.image ? `<img src="${c.image}" alt="コメント画像" class="w-full max-h-64 object-cover rounded-xl border border-stone-200">` : ''}
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function toggleCommentAttachMenu() {
+            const menu = document.getElementById('comment-attach-menu');
+            menu.classList.toggle('hidden');
+            lucide.createIcons();
+        }
+
+        function closeCommentAttachMenu() {
+            const menu = document.getElementById('comment-attach-menu');
+            if (menu) menu.classList.add('hidden');
+        }
+
+        function openCommentAiStudio() {
+            closeCommentAttachMenu();
+            openAiStudioModal('comment');
+        }
+
+        function handleCommentImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                state.activeCommentImage = e.target.result;
+                document.getElementById('comment-image-preview').src = e.target.result;
+                document.getElementById('comment-image-preview-wrap').classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearCommentImage() {
+            state.activeCommentImage = null;
+            document.getElementById('comment-image-input').value = '';
+            document.getElementById('comment-image-preview-wrap').classList.add('hidden');
+        }
+
+        function submitComment() {
+            const post = state.posts.find(p => p.id === state.activeDetailPostId);
+            if (!post) return;
+
+            const textEl = document.getElementById('comment-text-input');
+            const text = textEl.value.trim();
+            if (!text && !state.activeCommentImage) {
+                showToast('コメントまたは画像を入力してください');
+                return;
+            }
+
+            post.comments.push({
+                id: 'c_' + Date.now(),
+                authorName: state.currentUser.name,
+                authorResidence: state.currentUser.bases.join('・'),
+                text: text,
+                image: state.activeCommentImage,
+                createdAt: 'たった今'
+            });
+
+            textEl.value = '';
+            clearCommentImage();
+            state.commentAiStudio.uiMessages = [];
+            state.commentAiStudio.generatedImageUrl = null;
+            state.commentAiStudio.selectedMessageId = null;
+
+            renderDetailModal();
+            renderTimeline();
+            showToast('コメントを送信しました');
+        }
+
+        // --- 9. 進んでいる活動（プロジェクト一覧＆相談掲示板） ---
+        function renderProjects() {
+            const container = document.getElementById('projects-container');
+            const dtBadge = document.getElementById('project-count-dt');
+            const mbBadge = document.getElementById('project-count-mb');
+            if (dtBadge) dtBadge.textContent = state.projects.length;
+            if (mbBadge) mbBadge.textContent = state.projects.length;
+            if (!container) return;
+
+            if (state.projects.length === 0) {
+                container.innerHTML = `<div class="bg-white rounded-3xl p-8 text-center border border-stone-200 text-stone-600">まだ活動グループはありません</div>`;
+                return;
+            }
+
+            container.innerHTML = state.projects.map(proj => `
+                <div class="bg-white rounded-3xl p-5 sm:p-6 border-2 border-emerald-200 shadow-sm space-y-4">
+                    <div class="flex flex-col sm:flex-row gap-4">
+                        <img src="${proj.image}" alt="${proj.title}" class="w-full sm:w-48 h-40 object-cover rounded-2xl border border-stone-200 shrink-0">
+                        <div class="space-y-2 flex-1">
+                            <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900">📍 ${proj.municipality}</span>
+                            <h3 class="text-xl font-bold text-stone-900">${proj.title}</h3>
+                            <p class="text-stone-700 text-sm sm:text-base">${proj.description}</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-stone-50 p-3.5 rounded-2xl border border-stone-200">
+                        <div class="text-xs font-bold text-stone-500 mb-2">参加メンバー（${proj.members.length}人）</div>
+                        <div class="flex flex-wrap gap-2">
+                            ${proj.members.map(m => `
+                                <span class="px-3 py-1 rounded-full bg-white border border-stone-200 text-xs sm:text-sm font-bold text-stone-800">
+                                    ${m.name}（📍 ${m.residence}）
+                                </span>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="openProjectBoard('${proj.id}')" class="w-full py-3.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-2xl shadow flex items-center justify-center gap-2 text-base transition">
+                        <i data-lucide="messages-square" class="w-5 h-5"></i>
+                        <span>相談掲示板を開く（${proj.messages.length}件）</span>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function openProjectBoard(projectId) {
+            state.activeBoardProjectId = projectId;
+            renderProjectBoard();
+            document.getElementById('project-board-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeProjectBoard() {
+            document.getElementById('project-board-modal').classList.add('hidden');
+            state.activeBoardProjectId = null;
+        }
+
+        function renderProjectBoard() {
+            const proj = state.projects.find(p => p.id === state.activeBoardProjectId);
+            if (!proj) return;
+
+            document.getElementById('board-modal-title').textContent = proj.title;
+            const body = document.getElementById('board-modal-body');
+
+            body.innerHTML = proj.messages.map(m => `
+                <div class="bg-white rounded-2xl p-4 border border-stone-200 shadow-sm space-y-1.5">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-stone-900 text-sm">${m.sender}</span>
+                            <span class="px-2 py-0.5 rounded-full text-xs bg-emerald-50 text-emerald-800 font-bold">📍 ${m.residence}</span>
+                        </div>
+                        <span class="text-xs text-stone-400">${m.time}</span>
+                    </div>
+                    <p class="text-stone-800 text-base whitespace-pre-wrap">${escapeHtml(m.text.trim())}</p>
+                </div>
+            `).join('');
+        }
+
+        function submitBoardMessage() {
+            const proj = state.projects.find(p => p.id === state.activeBoardProjectId);
+            if (!proj) return;
+
+            const inputEl = document.getElementById('board-msg-input');
+            const text = inputEl.value.trim();
+            if (!text) return;
+
+            proj.messages.push({
+                sender: state.currentUser.name,
+                residence: state.currentUser.bases.join('・'),
+                text: text,
+                time: 'たった今'
+            });
+
+            inputEl.value = '';
+            renderProjectBoard();
+            renderProjects();
+        }
+
+        // --- 10. マイページ・複数拠点（都道府県・市区町村モーダル） ---
+        function renderMyPageBases() {
+            const container = document.getElementById('mypage-bases-container');
+            if (!container) return;
+
+            container.innerHTML = state.editingBases.map((base, idx) => `
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="openBaseSelectModal(${idx})"
+                        class="flex-1 px-4 py-3 rounded-xl border-2 border-stone-300 hover:border-emerald-600 bg-stone-50 text-left font-bold text-base text-stone-900 flex items-center justify-between transition">
+                        <span>📍 ${base || '地域を選択してください'}</span>
+                        <i data-lucide="chevron-down" class="w-5 h-5 text-stone-500"></i>
+                    </button>
+                    ${idx === 0 ? `
+                        <button type="button" onclick="addMyPageBaseSlot()" title="拠点を追加" aria-label="拠点を追加"
+                            class="w-12 h-12 rounded-xl bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-300 text-emerald-900 flex items-center justify-center shrink-0 transition">
+                            <i data-lucide="plus" class="w-6 h-6"></i>
+                        </button>
+                    ` : `
+                        <button type="button" onclick="removeMyPageBaseSlot(${idx})" title="削除" aria-label="拠点を削除"
+                            class="w-12 h-12 rounded-xl bg-red-50 hover:bg-red-100 border-2 border-red-200 text-red-600 flex items-center justify-center shrink-0 transition">
+                            <i data-lucide="trash-2" class="w-5 h-5"></i>
+                        </button>
+                    `}
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function addMyPageBaseSlot() {
+            const newIndex = state.editingBases.length;
+            state.editingBases.push('');
+            renderMyPageBases();
+            openBaseSelectModal(newIndex);
+        }
+
+        function removeMyPageBaseSlot(idx) {
+            state.editingBases.splice(idx, 1);
+            renderMyPageBases();
+        }
+
+        function openBaseSelectModal(index) {
+            state.baseModalMode = 'mypage';
+            state.baseModalTargetIndex = index;
+            renderPrefectureStep();
+            document.getElementById('base-select-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeBaseSelectModal() {
+            document.getElementById('base-select-modal').classList.add('hidden');
+        }
+
+        function renderPrefectureStep() {
+            document.getElementById('base-modal-title').innerHTML = `<i data-lucide="map-pin" class="w-5 h-5 text-emerald-700"></i> 都道府県を選ぶ`;
+            document.getElementById('base-modal-subtitle').textContent = '1. 都道府県をタップしてください';
+
+            const body = document.getElementById('base-modal-body');
+            const prefs = Object.keys(JAPAN_MUNICIPALITIES);
+            body.innerHTML = `
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    ${prefs.map(pref => `
+                        <button type="button" onclick="renderCityStep('${pref}')"
+                            class="p-3 rounded-xl border border-stone-200 hover:border-emerald-600 hover:bg-emerald-50 font-bold text-stone-800 text-base text-center transition">
+                            ${pref}
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function renderCityStep(pref) {
+            document.getElementById('base-modal-title').innerHTML = `<i data-lucide="map-pin" class="w-5 h-5 text-emerald-700"></i> ${pref}`;
+            document.getElementById('base-modal-subtitle').textContent = '2. 市区町村をタップしてください';
+
+            const cities = JAPAN_MUNICIPALITIES[pref] || [];
+            const body = document.getElementById('base-modal-body');
+            body.innerHTML = `
+                <div class="mb-3">
+                    <button type="button" onclick="renderPrefectureStep()"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-sm">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i> 都道府県に戻る
+                    </button>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    ${cities.map(city => `
+                        <button type="button" onclick="confirmSelectedCity('${pref} ${city}')"
+                            class="p-3.5 rounded-xl border border-stone-200 hover:border-emerald-600 hover:bg-emerald-50 font-bold text-stone-800 text-base text-left transition">
+                            ${city}
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function confirmSelectedCity(fullRegion) {
+            if (state.baseModalMode === 'mypage') {
+                if (state.baseModalTargetIndex !== null) {
+                    state.editingBases[state.baseModalTargetIndex] = fullRegion;
+                }
+                renderMyPageBases();
+            } else if (state.baseModalMode === 'interest') {
+                if (!state.currentUser.bases.includes(fullRegion) && !state.interestedRegions.includes(fullRegion)) {
+                    state.interestedRegions.push(fullRegion);
+                }
+                state.currentMunicipality = fullRegion;
+                renderRegionTabs();
+                renderTimeline();
+                renderProjects();
+            }
+            closeBaseSelectModal();
+        }
+
+        function saveProfile() {
+            const name = document.getElementById('profile-name-input').value.trim();
+            const skills = document.getElementById('profile-skills-input').value.trim();
+            const validBases = [...new Set(state.editingBases.filter(b => b && b.trim() !== ''))];
+
+            if (!name) {
+                showToast('ニックネームを入力してください');
+                return;
+            }
+            if (validBases.length === 0) {
+                showToast('拠点を1つ以上選択してください');
+                return;
+            }
+
+            state.currentUser.name = name;
+            state.currentUser.bases = validBases;
+            state.currentUser.skills = skills;
+            state.editingBases = [...validBases];
+
+            if (!validBases.includes(state.currentMunicipality) && !state.interestedRegions.includes(state.currentMunicipality)) {
+                state.currentMunicipality = validBases[0];
+            }
+
+            updateMyPageDisplay();
+            renderMyPageBases();
+            renderRegionTabs();
+            renderTimeline();
+            showToast('保存しました');
+        }
+
+        function updateMyPageDisplay() {
+            const avatar = document.getElementById('mypage-avatar');
+            const nameDisplay = document.getElementById('mypage-name-display');
+            const residenceBadge = document.getElementById('mypage-residence-badge');
+            if (avatar) avatar.textContent = state.currentUser.name.charAt(0);
+            if (nameDisplay) nameDisplay.textContent = state.currentUser.name;
+            if (residenceBadge) residenceBadge.textContent = `📍 ${state.currentUser.bases.join('・')}`;
+        }
+
+        // --- 11. 音声入力（Web Speech API）＆ユーティリティ ---
+        let activeRecognition = null;
+        let activeMicBtn = null;
+
+        function toggleVoiceInput(targetInputId, btnEl) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                showToast('お使いのブラウザは音声入力に対応していません');
+                return;
+            }
+
+            if (activeRecognition) {
+                activeRecognition.stop();
+                return;
+            }
+
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'ja-JP';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            activeRecognition = recognition;
+            activeMicBtn = btnEl;
+            btnEl.classList.add('mic-recording');
+            showToast('お話しください...');
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                const inputEl = document.getElementById(targetInputId);
+                if (inputEl) {
+                    inputEl.value = inputEl.value ? (inputEl.value + ' ' + transcript) : transcript;
+                }
+            };
+
+            recognition.onerror = () => {
+                showToast('音声を聞き取れませんでした');
+            };
+
+            recognition.onend = () => {
+                if (activeMicBtn) activeMicBtn.classList.remove('mic-recording');
+                activeRecognition = null;
+                activeMicBtn = null;
+            };
+
+            recognition.start();
+        }
+
+        function showToast(message) {
+            const box = document.getElementById('toast-box');
+            const msgEl = document.getElementById('toast-message');
+            if (!box || !msgEl) return;
+            msgEl.textContent = message;
+            box.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 2600);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>

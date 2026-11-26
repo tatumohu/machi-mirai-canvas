@@ -1,0 +1,6 @@
+{
+  "name": "まちの未来キャンバス",
+  "description": "みんなで描き、いっしょに叶える地域の未来づくりアプリ。AIと対話しながら地域の未来図を描き、住民と関係人口がいっしょにプロジェクトを育てられます。",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
