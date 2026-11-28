@@ -107,7 +107,7 @@ export const LOCAL_PLACE_CATALOG: LocalPlaceCandidate[] = [
 ];
 
 export function getCooperativeSpotLabel(arStatus?: {
-  designatedByAccountType?: 'individual' | 'municipality' | 'corporate';
+  designatedByAccountType?: 'individual' | 'municipality' | 'corporate' | 'admin';
   designatedByOrg?: string;
 }): { icon: string; badgeText: string; colorClass: string } {
   if (arStatus?.designatedByAccountType === 'corporate') {
@@ -194,6 +194,16 @@ export const DEMO_ACCOUNTS: UserProfile[] = [
         },
       ],
     },
+  },
+  {
+    id: 'admin_owner',
+    name: '運営管理者（オーナー）',
+    bases: ['長野県 小布施町', '島根県 海士町'],
+    skills: '未来まちキャンバス 運営管理・通報確認',
+    accountType: 'admin',
+    isVerified: true,
+    verificationStatus: 'verified',
+    email: 'admin@mirai-machi-canvas.app',
   },
 ];
 

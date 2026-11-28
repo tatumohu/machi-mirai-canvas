@@ -10,7 +10,6 @@ import {
   Heart,
   KeyRound,
   Landmark,
-  Layers,
   Lock,
   MessageCircle,
   QrCode,
@@ -171,9 +170,9 @@ export function MapArView({
   const [googleMapReady, setGoogleMapReady] = useState(false);
   const [googleMapError, setGoogleMapError] = useState<string | null>(null);
 
-  // マップ表示モード＆ストリートビュー
-  const [tileMode, setTileMode] = useState<MapTileMode>('roadmap');
-  const [is3DPitch, setIs3DPitch] = useState<boolean>(true);
+  // マップ表示モード（Googleマップ専用）＆ストリートビュー
+  const [tileMode] = useState<MapTileMode>('google_embed');
+  const [is3DPitch] = useState<boolean>(true);
   const [streetViewOpen, setStreetViewOpen] = useState<boolean>(false);
 
   // スポット座標・期間設定フォーム状態
@@ -225,7 +224,7 @@ export function MapArView({
 
   // === A. Google Maps JavaScript API 初期化（APIキー設定時） ===
   useEffect(() => {
-    if (!googleApiKey || streetViewOpen || tileMode === 'google_embed') {
+    if (!googleApiKey || streetViewOpen) {
       setGoogleMapReady(false);
       return;
     }
@@ -241,10 +240,10 @@ export function MapArView({
           center: { lat: mapCenter.lat, lng: mapCenter.lng },
           zoom: 16,
           tilt: is3DPitch ? 45 : 0,
-          mapTypeId: tileMode === 'satellite' ? 'hybrid' : 'roadmap',
+          mapTypeId: 'roadmap',
           streetViewControl: true,
           fullscreenControl: false,
-          mapTypeControl: false,
+          mapTypeControl: true,
         });
         googleMapRef.current = map;
         setGoogleMapReady(true);
@@ -262,7 +261,7 @@ export function MapArView({
       googleMapRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [googleApiKey, streetViewOpen, tileMode === 'google_embed']);
+  }, [googleApiKey, streetViewOpen]);
 
   // Google Maps タイル・中心・マーカー同期
   useEffect(() => {
@@ -593,85 +592,25 @@ export function MapArView({
           />
         ) : (
           <div className="relative">
-            {tileMode === 'google_embed' ? (
+            {useGoogleSdk ? (
+              <div
+                ref={googleMapContainerRef}
+                className="w-full h-[390px] sm:h-[470px] bg-stone-100"
+              />
+            ) : (
               <iframe
+                key={`${currentMunicipality}-${activeLat}-${activeLng}`}
                 title={`${currentMunicipality} Googleマップ`}
                 src={`https://maps.google.com/maps?q=${activeLat},${activeLng}&z=16&hl=ja&output=embed`}
                 className="w-full h-[390px] sm:h-[470px] border-0 bg-stone-100"
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
               />
-            ) : useGoogleSdk ? (
-              <div
-                ref={googleMapContainerRef}
-                className="w-full h-[390px] sm:h-[470px] bg-stone-100"
-              />
-            ) : (
-              <div
-                ref={maplibreContainerRef}
-                className="w-full h-[390px] sm:h-[470px] bg-stone-100"
-              />
             )}
 
-            {/* 左上：Googleマップ風 レイヤー＆3D鳥瞰切替（右上のズーム操作と重ならないようright-14を確保） */}
-            <div className="absolute top-3 left-3 right-14 z-10 flex items-center gap-1.5 flex-wrap pointer-events-none">
-              <div className="pointer-events-auto inline-flex bg-white/95 backdrop-blur rounded-xl shadow-md border border-stone-200 p-0.5 text-[11px] sm:text-xs font-bold">
-                <button
-                  type="button"
-                  onClick={() => setTileMode('roadmap')}
-                  className={`px-2 sm:px-2.5 py-1.5 rounded-lg cursor-pointer transition ${
-                    tileMode === 'roadmap'
-                      ? 'bg-emerald-700 text-white'
-                      : 'text-stone-700 hover:bg-stone-100'
-                  }`}
-                >
-                  地図
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTileMode('satellite')}
-                  className={`px-2.5 py-1.5 rounded-lg cursor-pointer transition ${
-                    tileMode === 'satellite'
-                      ? 'bg-emerald-700 text-white'
-                      : 'text-stone-700 hover:bg-stone-100'
-                  }`}
-                >
-                  航空写真
-                </button>
-                {!useGoogleSdk && (
-                  <button
-                    type="button"
-                    onClick={() => setTileMode('google_embed')}
-                    className={`px-2.5 py-1.5 rounded-lg cursor-pointer transition ${
-                      tileMode === 'google_embed'
-                        ? 'bg-blue-600 text-white'
-                        : 'text-stone-700 hover:bg-stone-100'
-                    }`}
-                  >
-                    Googleマップ
-                  </button>
-                )}
-              </div>
-
-              {tileMode !== 'google_embed' && (
-                <button
-                  type="button"
-                  onClick={() => setIs3DPitch((v) => !v)}
-                  className={`pointer-events-auto px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl shadow-md border font-bold text-[11px] sm:text-xs flex items-center gap-1 cursor-pointer transition ${
-                    is3DPitch
-                      ? 'bg-stone-900 text-white border-stone-800'
-                      : 'bg-white/95 text-stone-800 border-stone-200 hover:bg-stone-100'
-                  }`}
-                >
-                  <Layers className="w-3.5 h-3.5" />
-                  {is3DPitch ? '3D鳥瞰 ON' : '2D平面'}
-                </button>
-              )}
-            </div>
-
             {googleMapError && (
-              <div className="absolute top-14 left-3 z-10 bg-red-900/90 text-white text-xs font-bold px-3 py-1.5 rounded-lg max-w-sm">
-                ⚠️ {googleMapError}（代替モダン地図で表示中）
+              <div className="absolute top-3 left-3 z-10 bg-red-900/90 text-white text-xs font-bold px-3 py-1.5 rounded-lg max-w-sm">
+                ⚠️ {googleMapError}
               </div>
             )}
 

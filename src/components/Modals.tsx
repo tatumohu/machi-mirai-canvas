@@ -13,36 +13,47 @@ import {
   MapPin,
   Mic,
   QrCode,
+  Shield,
   ShieldCheck,
   Sparkles,
   X,
 } from 'lucide-react';
 import { getCooperativeSpotLabel } from '../data/municipalities';
-import { Post, Project, SpotReport } from '../types/app';
+import { Post, Project, SpotReport, UserReport } from '../types/app';
 import { JapanMapSelector } from './JapanMapSelector';
 import { PrefectureMapSelector } from './PrefectureMapSelector';
+import { ProfileTarget } from './UserProfileModal';
 
-/* ==================== モーダル1：お知らせ（プロジェクト昇格確認＆協力スポット通報通知） ==================== */
+/* ==================== モーダル1：お知らせ（プロジェクト昇格確認＆通報通知） ==================== */
 interface NotificationModalProps {
   isOpen: boolean;
+  isAdmin?: boolean;
   pendingPosts: Post[];
   spotReports: SpotReport[];
+  userReports?: UserReport[];
   onClose: () => void;
   onRespond: (postId: string, approved: boolean) => void;
   onMarkReportRead: (reportId: string) => void;
+  onMarkUserReportRead?: (reportId: string) => void;
+  onOpenAdminPanel?: () => void;
 }
 
 export function NotificationModal({
   isOpen,
+  isAdmin = false,
   pendingPosts,
   spotReports,
+  userReports = [],
   onClose,
   onRespond,
   onMarkReportRead,
+  onMarkUserReportRead,
+  onOpenAdminPanel,
 }: NotificationModalProps) {
   if (!isOpen) return null;
 
-  const hasAny = pendingPosts.length > 0 || spotReports.length > 0;
+  const hasAny =
+    pendingPosts.length > 0 || spotReports.length > 0 || userReports.length > 0;
 
   return (
     <div
@@ -52,7 +63,8 @@ export function NotificationModal({
       <div className="bg-white rounded-3xl max-w-lg w-full max-h-[88dvh] flex flex-col shadow-2xl border-2 border-amber-300 overflow-hidden">
         <div className="px-5 py-4 bg-amber-50 border-b border-amber-200 flex items-center justify-between shrink-0">
           <h3 className="text-lg font-bold text-amber-950 flex items-center gap-2">
-            <BellRing className="w-6 h-6 text-amber-600" /> あなたへのお知らせ
+            <BellRing className="w-6 h-6 text-amber-600" />
+            {isAdmin ? '管理者へのお知らせ・通報通知' : 'あなたへのお知らせ'}
           </h3>
           <button
             type="button"
@@ -65,39 +77,51 @@ export function NotificationModal({
         </div>
 
         <div className="p-5 overflow-y-auto flex-1 space-y-4">
+          {isAdmin && onOpenAdminPanel && (
+            <button
+              type="button"
+              id="notif-open-admin-panel-btn"
+              onClick={() => {
+                onClose();
+                onOpenAdminPanel();
+              }}
+              className="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-xs transition cursor-pointer"
+            >
+              <Shield className="w-4 h-4" />
+              <span>管理画面で通報一覧を確認する</span>
+            </button>
+          )}
+
           {!hasAny ? (
             <p className="text-center text-stone-500 py-6">新しいお知らせはありません</p>
           ) : (
             <>
-              {/* 協力スポット通報通知 */}
-              {spotReports.map((rep) => (
+              {/* ユーザー通報通知（運営管理者専用） */}
+              {userReports.map((rep) => (
                 <div
                   key={rep.id}
                   className={`rounded-2xl p-4 border-2 space-y-2.5 ${
-                    rep.readByOwner
+                    rep.readByAdmin
                       ? 'bg-stone-50 border-stone-200'
-                      : 'bg-red-50 border-red-300'
+                      : 'bg-rose-50 border-rose-300'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="font-bold text-red-900 text-sm sm:text-base flex items-center gap-1.5">
-                      <AlertTriangle className="w-5 h-5 text-red-600 shrink-0" />
-                      協力スポットに対する通報がありました
+                    <div className="font-bold text-rose-900 text-sm sm:text-base flex items-center gap-1.5">
+                      <Flag className="w-5 h-5 text-rose-600 shrink-0" />
+                      ユーザーに対する通報がありました
                     </div>
-                    {!rep.readByOwner && (
-                      <span className="px-2 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-bold shrink-0">
+                    {!rep.readByAdmin && (
+                      <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-bold shrink-0">
                         未読
                       </span>
                     )}
                   </div>
 
-                  <div className="text-xs text-stone-600 space-y-0.5">
+                  <div className="text-xs text-stone-700 space-y-1">
                     <div>
-                      <strong>対象スポット：</strong>📍 {rep.municipality}・{rep.spotName}
-                    </div>
-                    <div>
-                      <strong>対象投稿：</strong>
-                      {rep.postTitle}
+                      <strong>通報されたユーザー：</strong>
+                      <span className="font-bold text-rose-800">{rep.targetUserName}</span>
                     </div>
                     <div>
                       <strong>通報者：</strong>
@@ -105,23 +129,21 @@ export function NotificationModal({
                     </div>
                   </div>
 
-                  <div className="bg-white rounded-xl p-3 border border-red-200 text-sm text-stone-900">
-                    <div className="text-[11px] font-bold text-red-700 mb-1">通報コメント</div>
+                  <div className="bg-white rounded-xl p-3 border border-rose-200 text-sm text-stone-900">
+                    <div className="text-[11px] font-bold text-rose-700 mb-1">通報理由</div>
                     <p className="whitespace-pre-wrap leading-relaxed">{rep.comment}</p>
                   </div>
 
-                  <p className="text-xs font-bold text-red-800">
-                    ※ このスポットのピンは現在、地図・ストリートビュー・投稿から非表示になっています。
-                  </p>
-
-                  {!rep.readByOwner ? (
-                    <button
-                      type="button"
-                      onClick={() => onMarkReportRead(rep.id)}
-                      className="w-full py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-sm transition cursor-pointer"
-                    >
-                      内容を確認済みにする
-                    </button>
+                  {!rep.readByAdmin ? (
+                    onMarkUserReportRead && (
+                      <button
+                        type="button"
+                        onClick={() => onMarkUserReportRead(rep.id)}
+                        className="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-sm transition cursor-pointer"
+                      >
+                        内容を確認済みにする
+                      </button>
+                    )
                   ) : (
                     <div className="text-xs font-bold text-stone-500 flex items-center gap-1">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600" /> 確認済み
@@ -129,6 +151,74 @@ export function NotificationModal({
                   )}
                 </div>
               ))}
+
+              {/* 投稿・協力スポット通報通知 */}
+              {spotReports.map((rep) => {
+                const isRead = isAdmin ? Boolean(rep.readByAdmin) : rep.readByOwner;
+                return (
+                  <div
+                    key={rep.id}
+                    className={`rounded-2xl p-4 border-2 space-y-2.5 ${
+                      isRead
+                        ? 'bg-stone-50 border-stone-200'
+                        : 'bg-red-50 border-red-300'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="font-bold text-red-900 text-sm sm:text-base flex items-center gap-1.5">
+                        <AlertTriangle className="w-5 h-5 text-red-600 shrink-0" />
+                        投稿・スポットに対する通報がありました
+                      </div>
+                      {!isRead && (
+                        <span className="px-2 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-bold shrink-0">
+                          未読
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="text-xs text-stone-600 space-y-0.5">
+                      <div>
+                        <strong>通報されたユーザー：</strong>
+                        <span className="font-bold text-red-800">{rep.targetUserName}</span>
+                      </div>
+                      <div>
+                        <strong>対象スポット：</strong>📍 {rep.municipality}・{rep.spotName}
+                      </div>
+                      <div>
+                        <strong>対象投稿：</strong>
+                        {rep.postTitle}
+                      </div>
+                      <div>
+                        <strong>通報者：</strong>
+                        {rep.reporterName}（{rep.createdAt}）
+                      </div>
+                    </div>
+
+                    <div className="bg-white rounded-xl p-3 border border-red-200 text-sm text-stone-900">
+                      <div className="text-[11px] font-bold text-red-700 mb-1">通報コメント</div>
+                      <p className="whitespace-pre-wrap leading-relaxed">{rep.comment}</p>
+                    </div>
+
+                    <p className="text-xs font-bold text-red-800">
+                      ※ このスポットのピンは現在、地図・ストリートビュー・投稿から非表示になっています。
+                    </p>
+
+                    {!isRead ? (
+                      <button
+                        type="button"
+                        onClick={() => onMarkReportRead(rep.id)}
+                        className="w-full py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-sm transition cursor-pointer"
+                      >
+                        内容を確認済みにする
+                      </button>
+                    ) : (
+                      <div className="text-xs font-bold text-stone-500 flex items-center gap-1">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600" /> 確認済み
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
 
               {/* プロジェクト昇格確認 */}
               {pendingPosts.map((post) => (
@@ -173,6 +263,7 @@ export function NotificationModal({
 interface DetailModalProps {
   post: Post | null;
   currentUserId: string;
+  currentUserAvatar?: string | null;
   commentText: string;
   commentImage: string | null;
   recordingId: string | null;
@@ -185,12 +276,14 @@ interface DetailModalProps {
   onToggleSupport: (postId: string) => void;
   onOpenQrModal: (post: Post) => void;
   onOpenReportModal: (post: Post) => void;
+  onOpenUserProfile: (target: ProfileTarget) => void;
   onSubmitComment: () => void;
 }
 
 export function DetailModal({
   post,
   currentUserId,
+  currentUserAvatar,
   commentText,
   commentImage,
   recordingId,
@@ -203,6 +296,7 @@ export function DetailModal({
   onToggleSupport,
   onOpenQrModal,
   onOpenReportModal,
+  onOpenUserProfile,
   onSubmitComment,
 }: DetailModalProps) {
   const [attachMenuOpen, setAttachMenuOpen] = useState(false);
@@ -292,7 +386,32 @@ export function DetailModal({
             )}
 
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-bold text-stone-900">{post.authorName}</span>
+              <button
+                type="button"
+                onClick={() =>
+                  onOpenUserProfile({
+                    userId: post.authorId,
+                    name: post.authorName,
+                    residence: post.authorResidence,
+                  })
+                }
+                className="inline-flex items-center gap-2 cursor-pointer group"
+              >
+                <span className="w-8 h-8 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-sm overflow-hidden shrink-0 ring-2 ring-transparent group-hover:ring-emerald-400 transition">
+                  {post.authorId === currentUserId && currentUserAvatar ? (
+                    <img
+                      src={currentUserAvatar}
+                      alt={post.authorName}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    post.authorName.charAt(0)
+                  )}
+                </span>
+                <span className="font-bold text-stone-900 group-hover:text-emerald-800 group-hover:underline">
+                  {post.authorName}
+                </span>
+              </button>
               <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-stone-100 text-stone-700">
                 📍 {post.authorResidence}
               </span>

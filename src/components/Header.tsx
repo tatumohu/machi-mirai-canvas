@@ -5,6 +5,7 @@ import {
   Home,
   Landmark,
   MapPin,
+  Shield,
   User,
   UserCircle,
   Users,
@@ -36,11 +37,13 @@ export function Header({
   onOpenAuthModal,
 }: HeaderProps) {
   const roleBadge =
-    currentUser.accountType === 'municipality'
-      ? { label: '自治体', cls: 'bg-indigo-50 hover:bg-indigo-100 border-indigo-200 text-indigo-800', Icon: Landmark }
-      : currentUser.accountType === 'corporate'
-        ? { label: '企業', cls: 'bg-orange-50 hover:bg-orange-100 border-orange-200 text-orange-800', Icon: Building2 }
-        : { label: '個人', cls: 'bg-stone-50 hover:bg-stone-100 border-stone-200 text-stone-700', Icon: User };
+    currentUser.accountType === 'admin'
+      ? { label: '管理者', cls: 'bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-800', Icon: Shield }
+      : currentUser.accountType === 'municipality'
+        ? { label: '自治体', cls: 'bg-indigo-50 hover:bg-indigo-100 border-indigo-200 text-indigo-800', Icon: Landmark }
+        : currentUser.accountType === 'corporate'
+          ? { label: '企業', cls: 'bg-orange-50 hover:bg-orange-100 border-orange-200 text-orange-800', Icon: Building2 }
+          : { label: '個人', cls: 'bg-stone-50 hover:bg-stone-100 border-stone-200 text-stone-700', Icon: User };
   const RoleIcon = roleBadge.Icon;
   const shortMunicipality = currentMunicipality.split(' ').pop() || currentMunicipality;
   return (

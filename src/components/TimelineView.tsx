@@ -23,6 +23,7 @@ import {
   UserProfile,
 } from '../types/app';
 import { MapArView } from './MapArView';
+import { ProfileTarget } from './UserProfileModal';
 
 interface TimelineViewProps {
   currentUser: UserProfile;
@@ -57,6 +58,7 @@ interface TimelineViewProps {
   ) => void;
   onSponsorPost: (postId: string) => void;
   onGoCreate: () => void;
+  onOpenUserProfile: (target: ProfileTarget) => void;
 }
 
 export function TimelineView({
@@ -89,6 +91,7 @@ export function TimelineView({
   onUpdateViewpoint,
   onSponsorPost,
   onGoCreate,
+  onOpenUserProfile,
 }: TimelineViewProps) {
   const allRegions = Array.from(
     new Set([
@@ -335,8 +338,21 @@ export function TimelineView({
 
                 {/* 2カラムレイアウト（左：アバター / 右：本文＆メディア＆アクション） */}
                 <div className="flex gap-3">
-                  {/* 左カラム：丸アバター */}
-                  <div className="w-10 h-10 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-base shrink-0 overflow-hidden">
+                  {/* 左カラム：丸アバター（クリックでプロフィール表示） */}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenUserProfile({
+                        userId: post.authorId,
+                        name: post.authorName,
+                        residence: post.authorResidence,
+                      });
+                    }}
+                    title={`${post.authorName}のプロフィールを見る`}
+                    aria-label={`${post.authorName}のプロフィールを見る`}
+                    className="w-10 h-10 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-base shrink-0 overflow-hidden cursor-pointer ring-2 ring-transparent hover:ring-emerald-400 transition"
+                  >
                     {post.authorId === currentUser.id && currentUser.avatarImage ? (
                       <img
                         src={currentUser.avatarImage}
@@ -346,16 +362,27 @@ export function TimelineView({
                     ) : (
                       post.authorName.charAt(0)
                     )}
-                  </div>
+                  </button>
 
                   {/* 右カラム：投稿本体 */}
                   <div className="flex-1 min-w-0 space-y-2.5">
                     {/* 投稿者ヘッダー行 */}
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 flex-wrap text-xs text-stone-500 leading-snug">
-                        <span className="font-bold text-stone-900 text-sm">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenUserProfile({
+                              userId: post.authorId,
+                              name: post.authorName,
+                              residence: post.authorResidence,
+                            });
+                          }}
+                          className="font-bold text-stone-900 hover:text-emerald-800 hover:underline text-sm cursor-pointer text-left"
+                        >
                           {post.authorName}
-                        </span>
+                        </button>
                         <span>·</span>
                         <span>{post.authorResidence}</span>
                         <span>·</span>

@@ -1,18 +1,27 @@
 import { ChangeEvent, useRef } from 'react';
 import {
   AlertTriangle,
+  ArrowRight,
   Building2,
   Camera,
+  CheckCircle2,
   ChevronDown,
   ClipboardList,
+  Flag,
   Landmark,
+  Lock,
+  LogOut,
   Mic,
   Plus,
   QrCode,
   RotateCcw,
+  Shield,
+  ShieldAlert,
   ShieldCheck,
+  Smartphone,
   Ticket,
   Trash2,
+  User,
   UserCheck,
   UserCog,
 } from 'lucide-react';
@@ -21,8 +30,11 @@ import {
   ArStamp,
   AuditLogEntry,
   Post,
+  RegistrationAccountType,
+  SecuritySettings,
   SpotReport,
   UserProfile,
+  UserReport,
 } from '../types/app';
 
 interface MyPageViewProps {
@@ -35,6 +47,7 @@ interface MyPageViewProps {
   stamps: ArStamp[];
   auditLogs: AuditLogEntry[];
   spotReports: SpotReport[];
+  userReports: UserReport[];
   onChangeDraftName: (val: string) => void;
   onChangeDraftSkills: (val: string) => void;
   onOpenBaseSelect: (index: number) => void;
@@ -49,6 +62,11 @@ interface MyPageViewProps {
   onRevokeCoop: (postId: string) => void;
   onOpenQrModal: (post: Post) => void;
   onToggleStaffActive: (staffId: string) => void;
+  onMarkUserReportRead: (reportId: string) => void;
+  onMarkSpotReportRead: (reportId: string) => void;
+  onOpenRegistration: (type: RegistrationAccountType) => void;
+  onUpdateSecurity: (patch: Partial<SecuritySettings>) => void;
+  onLogoutOtherSessions: () => void;
 }
 
 export function MyPageView({
@@ -61,6 +79,7 @@ export function MyPageView({
   stamps,
   auditLogs,
   spotReports,
+  userReports,
   onChangeDraftName,
   onChangeDraftSkills,
   onOpenBaseSelect,
@@ -75,6 +94,11 @@ export function MyPageView({
   onRevokeCoop,
   onOpenQrModal,
   onToggleStaffActive,
+  onMarkUserReportRead,
+  onMarkSpotReportRead,
+  onOpenRegistration,
+  onUpdateSecurity,
+  onLogoutOtherSessions,
 }: MyPageViewProps) {
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -133,23 +157,31 @@ export function MyPageView({
     );
   });
 
+  const isOwnerAdmin = currentUser.accountType === 'admin';
   const myReceivedReports = spotReports.filter((r) => r.targetUserId === currentUser.id);
+  const unreadAdminUserReports = userReports.filter((r) => !r.readByAdmin).length;
+  const unreadAdminSpotReports = spotReports.filter((r) => !r.readByAdmin).length;
 
   const accountBadge =
-    currentUser.accountType === 'municipality'
+    currentUser.accountType === 'admin'
       ? {
-          label: '自治体公式',
-          cls: 'text-indigo-700',
+          label: '運営管理者（オーナー）',
+          cls: 'text-rose-700',
         }
-      : currentUser.accountType === 'corporate'
+      : currentUser.accountType === 'municipality'
         ? {
-            label: '企業公式',
-            cls: 'text-orange-700',
+            label: '自治体公式',
+            cls: 'text-indigo-700',
           }
-        : {
-            label: '個人',
-            cls: 'text-stone-500',
-          };
+        : currentUser.accountType === 'corporate'
+          ? {
+              label: '企業公式',
+              cls: 'text-orange-700',
+            }
+          : {
+              label: '個人',
+              cls: 'text-stone-500',
+            };
 
   return (
     <section className="divide-y divide-stone-200 bg-white">
@@ -238,6 +270,169 @@ export function MyPageView({
         </button>
       </div>
 
+      {/* 🛡️ オーナー専用 管理画面（運営管理者アカウントのみ表示） */}
+      {isOwnerAdmin && (
+        <div
+          id="admin-dashboard-section"
+          className="px-4 sm:px-5 py-5 bg-rose-50/40 space-y-5"
+        >
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2">
+              <Shield className="w-5 h-5 text-rose-600 shrink-0" />
+              <h3 className="text-base sm:text-lg font-bold text-rose-950">
+                管理画面（通報管理）
+              </h3>
+              <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-bold">
+                管理者専用
+              </span>
+            </div>
+            <div className="flex items-center gap-2 text-xs font-bold">
+              <span className="px-2.5 py-1 rounded-full bg-white border border-rose-200 text-rose-800">
+                ユーザー通報 {userReports.length}件
+                {unreadAdminUserReports > 0 && `（未読${unreadAdminUserReports}）`}
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-white border border-red-200 text-red-800">
+                投稿・スポット通報 {spotReports.length}件
+                {unreadAdminSpotReports > 0 && `（未読${unreadAdminSpotReports}）`}
+              </span>
+            </div>
+          </div>
+
+          {/* ユーザー通報一覧 */}
+          <div className="space-y-2.5">
+            <h4 className="text-xs sm:text-sm font-bold text-stone-700 flex items-center gap-1.5">
+              <Flag className="w-4 h-4 text-rose-600" />
+              ユーザーへの通報一覧（{userReports.length}件）
+            </h4>
+            {userReports.length === 0 ? (
+              <p className="text-xs text-stone-500 bg-white rounded-2xl border border-stone-200 px-4 py-3">
+                現在、ユーザーへの通報はありません。
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {userReports.map((rep) => (
+                  <div
+                    key={rep.id}
+                    className={`rounded-2xl p-3.5 border space-y-2 ${
+                      rep.readByAdmin
+                        ? 'bg-white border-stone-200'
+                        : 'bg-rose-50 border-rose-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="text-sm font-bold text-rose-950">
+                        通報対象ユーザー：{rep.targetUserName}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] text-stone-400 font-mono">
+                          {rep.createdAt}
+                        </span>
+                        {!rep.readByAdmin ? (
+                          <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold">
+                            未読
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-emerald-700">
+                            <CheckCircle2 className="w-3.5 h-3.5" /> 確認済
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="text-xs text-stone-600">
+                      通報者：<span className="font-bold text-stone-800">{rep.reporterName}</span>
+                    </div>
+                    <div className="bg-white rounded-xl p-2.5 border border-rose-200/80 text-xs sm:text-sm text-stone-800 whitespace-pre-wrap">
+                      {rep.comment}
+                    </div>
+                    {!rep.readByAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => onMarkUserReportRead(rep.id)}
+                        className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition cursor-pointer"
+                      >
+                        確認済みにする
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* 投稿・スポット通報一覧 */}
+          <div className="space-y-2.5">
+            <h4 className="text-xs sm:text-sm font-bold text-stone-700 flex items-center gap-1.5">
+              <AlertTriangle className="w-4 h-4 text-red-600" />
+              投稿・スポットへの通報一覧（{spotReports.length}件）
+            </h4>
+            {spotReports.length === 0 ? (
+              <p className="text-xs text-stone-500 bg-white rounded-2xl border border-stone-200 px-4 py-3">
+                現在、投稿・スポットへの通報はありません。
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {spotReports.map((rep) => {
+                  const isRead = Boolean(rep.readByAdmin);
+                  return (
+                    <div
+                      key={rep.id}
+                      className={`rounded-2xl p-3.5 border space-y-2 ${
+                        isRead
+                          ? 'bg-white border-stone-200'
+                          : 'bg-red-50 border-red-300'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="text-sm font-bold text-red-950">
+                          通報対象ユーザー：{rep.targetUserName}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] text-stone-400 font-mono">
+                            {rep.createdAt}
+                          </span>
+                          {!isRead ? (
+                            <span className="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold">
+                              未読
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-emerald-700">
+                              <CheckCircle2 className="w-3.5 h-3.5" /> 確認済
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="text-xs text-stone-600 space-y-0.5">
+                        <div>
+                          対象投稿：<span className="font-bold text-stone-800">{rep.postTitle}</span>
+                        </div>
+                        <div>
+                          対象スポット：📍 {rep.municipality}・{rep.spotName}
+                        </div>
+                        <div>
+                          通報者：<span className="font-bold text-stone-800">{rep.reporterName}</span>
+                        </div>
+                      </div>
+                      <div className="bg-white rounded-xl p-2.5 border border-red-200/80 text-xs sm:text-sm text-stone-800 whitespace-pre-wrap">
+                        {rep.comment}
+                      </div>
+                      {!isRead && (
+                        <button
+                          type="button"
+                          onClick={() => onMarkSpotReportRead(rep.id)}
+                          className="px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs transition cursor-pointer"
+                        >
+                          確認済みにする
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* スタンプ帳（コンパクトバー） */}
       <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 bg-amber-50/40">
         <div className="flex items-center gap-2.5">
@@ -257,6 +452,224 @@ export function MyPageView({
           開く
         </button>
       </div>
+
+      {/* アカウント新規登録（3種別ごとの専用登録画面） */}
+      <div id="mypage-account-registration-section" className="px-4 sm:px-5 py-5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-xs font-bold text-stone-400">アカウント新規登録（3種別）</h3>
+          <button
+            type="button"
+            onClick={onOpenAuthModal}
+            className="text-xs font-bold text-emerald-700 hover:underline cursor-pointer"
+          >
+            登録済みアカウント切替
+          </button>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button
+            type="button"
+            id="mypage-reg-individual-btn"
+            onClick={() => onOpenRegistration('individual')}
+            className="p-3.5 rounded-2xl border border-emerald-200 bg-emerald-50/40 hover:border-emerald-600 hover:bg-emerald-50 text-left transition cursor-pointer flex items-center sm:flex-col sm:items-start justify-between gap-2"
+          >
+            <div className="flex items-center gap-2.5 sm:flex-col sm:items-start sm:gap-1.5">
+              <span className="w-8 h-8 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0">
+                <User className="w-4 h-4" />
+              </span>
+              <div>
+                <div className="font-bold text-sm text-emerald-950">個人アカウント登録</div>
+                <div className="text-[11px] text-stone-500">メール認証・2FA</div>
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-emerald-700 shrink-0 sm:self-end" />
+          </button>
+
+          <button
+            type="button"
+            id="mypage-reg-municipality-btn"
+            onClick={() => onOpenRegistration('municipality')}
+            className="p-3.5 rounded-2xl border border-indigo-200 bg-indigo-50/40 hover:border-indigo-600 hover:bg-indigo-50 text-left transition cursor-pointer flex items-center sm:flex-col sm:items-start justify-between gap-2"
+          >
+            <div className="flex items-center gap-2.5 sm:flex-col sm:items-start sm:gap-1.5">
+              <span className="w-8 h-8 rounded-xl bg-indigo-700 text-white flex items-center justify-center shrink-0">
+                <Landmark className="w-4 h-4" />
+              </span>
+              <div>
+                <div className="font-bold text-sm text-indigo-950">自治体公式登録</div>
+                <div className="text-[11px] text-stone-500">公的ドメイン・MFA必須</div>
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-indigo-700 shrink-0 sm:self-end" />
+          </button>
+
+          <button
+            type="button"
+            id="mypage-reg-corporate-btn"
+            onClick={() => onOpenRegistration('corporate')}
+            className="p-3.5 rounded-2xl border border-amber-200 bg-amber-50/40 hover:border-amber-600 hover:bg-amber-50 text-left transition cursor-pointer flex items-center sm:flex-col sm:items-start justify-between gap-2"
+          >
+            <div className="flex items-center gap-2.5 sm:flex-col sm:items-start sm:gap-1.5">
+              <span className="w-8 h-8 rounded-xl bg-amber-600 text-white flex items-center justify-center shrink-0">
+                <Building2 className="w-4 h-4" />
+              </span>
+              <div>
+                <div className="font-bold text-sm text-amber-950">企業・店舗登録</div>
+                <div className="text-[11px] text-stone-500">法人番号13桁・MFA必須</div>
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-amber-700 shrink-0 sm:self-end" />
+          </button>
+        </div>
+      </div>
+
+      {/* セキュリティ・アカウント乗っ取り対策 */}
+      {(() => {
+        const isMfaRequired =
+          currentUser.accountType === 'municipality' ||
+          currentUser.accountType === 'corporate' ||
+          currentUser.accountType === 'admin';
+        const twoFactorEnabled = isMfaRequired
+          ? true
+          : Boolean(currentUser.security?.twoFactorEnabled);
+        const loginAlertEnabled = currentUser.security?.loginAlertEnabled ?? true;
+        const sessions = currentUser.security?.activeSessions ?? [
+          {
+            id: 'sess_current',
+            device: '現在のブラウザ（この端末）',
+            location: currentUser.bases[0] || '日本',
+            lastActive: '現在アクティブ',
+            current: true,
+          },
+        ];
+        const otherSessionCount = sessions.filter((s) => !s.current).length;
+
+        return (
+          <div id="mypage-security-section" className="px-4 sm:px-5 py-5 space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs font-bold text-stone-400 flex items-center gap-1.5">
+                <ShieldAlert className="w-4 h-4 text-emerald-700" />
+                セキュリティ・乗っ取り対策
+              </h3>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                  twoFactorEnabled
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : 'bg-amber-100 text-amber-800'
+                }`}
+              >
+                {twoFactorEnabled ? '2FA保護 有効' : '2FA 未設定'}
+              </span>
+            </div>
+
+            <div className="space-y-2">
+              {/* 二段階認証 */}
+              <div className="p-3 rounded-2xl border border-stone-200 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Smartphone className="w-4 h-4 text-emerald-700 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-xs sm:text-sm font-bold text-stone-900">
+                      二段階認証（2FA / MFA）
+                      {isMfaRequired && (
+                        <span className="ml-1.5 px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px]">
+                          必須
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-stone-500">
+                      不正ログイン・パスワード漏洩時の乗っ取りを防止
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  id="mypage-toggle-2fa-btn"
+                  disabled={isMfaRequired}
+                  onClick={() =>
+                    onUpdateSecurity({
+                      twoFactorEnabled: !twoFactorEnabled,
+                      twoFactorMethod: 'totp',
+                      recoveryCodesGenerated: true,
+                    })
+                  }
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold shrink-0 transition ${
+                    isMfaRequired
+                      ? 'bg-emerald-100 text-emerald-800 cursor-default'
+                      : twoFactorEnabled
+                        ? 'bg-emerald-700 text-white hover:bg-emerald-800 cursor-pointer'
+                        : 'border border-stone-300 text-stone-700 hover:border-emerald-600 cursor-pointer'
+                  }`}
+                >
+                  {isMfaRequired ? '有効（固定）' : twoFactorEnabled ? '有効' : '有効にする'}
+                </button>
+              </div>
+
+              {/* 新規端末ログイン通知 */}
+              <div className="p-3 rounded-2xl border border-stone-200 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Lock className="w-4 h-4 text-stone-600 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-xs sm:text-sm font-bold text-stone-900">
+                      新端末ログイン通知
+                    </div>
+                    <div className="text-[11px] text-stone-500">
+                      いつもと違う端末からのログインを即座にお知らせ
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  id="mypage-toggle-login-alert-btn"
+                  onClick={() => onUpdateSecurity({ loginAlertEnabled: !loginAlertEnabled })}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold shrink-0 transition cursor-pointer ${
+                    loginAlertEnabled
+                      ? 'bg-emerald-700 text-white hover:bg-emerald-800'
+                      : 'border border-stone-300 text-stone-600 hover:border-stone-500'
+                  }`}
+                >
+                  {loginAlertEnabled ? 'ON' : 'OFF'}
+                </button>
+              </div>
+
+              {/* ログイン中の端末＆他端末強制ログアウト */}
+              <div className="p-3 rounded-2xl border border-stone-200 space-y-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className="text-xs font-bold text-stone-700">
+                    ログイン中の端末（{sessions.length}台）
+                  </span>
+                  <button
+                    type="button"
+                    id="mypage-logout-others-btn"
+                    onClick={onLogoutOtherSessions}
+                    className="px-2.5 py-1 rounded-full border border-red-200 text-red-700 hover:bg-red-50 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <LogOut className="w-3 h-3" />
+                    他端末からすべてログアウト
+                    {otherSessionCount > 0 ? `（${otherSessionCount}）` : ''}
+                  </button>
+                </div>
+                <div className="space-y-1">
+                  {sessions.map((s) => (
+                    <div
+                      key={s.id}
+                      className="text-xs text-stone-600 flex items-center justify-between gap-2 bg-stone-50 rounded-xl px-2.5 py-1.5"
+                    >
+                      <span className="truncate font-bold text-stone-800">
+                        {s.device}
+                        {s.current && (
+                          <span className="ml-1.5 text-[10px] text-emerald-700 font-bold">
+                            この端末
+                          </span>
+                        )}
+                      </span>
+                      <span className="text-[11px] text-stone-400 shrink-0">{s.lastActive}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* プロフィール編集フォーム */}
       <div className="px-4 sm:px-5 py-5 space-y-4">

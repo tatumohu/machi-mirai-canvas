@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle } from 'lucide-react';
+import { AccountRegistrationModal } from './components/AccountRegistrationModal';
 import { AiStudioModal } from './components/AiStudioModal';
 import { ArCameraModal } from './components/ArCameraModal';
 import { AuthModal } from './components/AuthModal';
@@ -18,6 +19,7 @@ import { ProjectsView } from './components/ProjectsView';
 import { QrCodeModal, StampCardModal } from './components/QrCodeModal';
 import { CoopDesignateModal, SpotReportModal } from './components/SpotModals';
 import { TimelineView } from './components/TimelineView';
+import { ProfileTarget, UserProfileModal } from './components/UserProfileModal';
 import {
   INITIAL_AUDIT_LOGS,
   INITIAL_POSTS,
@@ -35,12 +37,15 @@ import {
   Post,
   PostType,
   Project,
+  RegistrationAccountType,
+  SecuritySettings,
   SpotReport,
   StudioSession,
   TabName,
   TimelineFilter,
   TimelineViewMode,
   UserProfile,
+  UserReport,
 } from './types/app';
 
 const STORAGE_KEY = 'machi_mirai_canvas_state_v2';
@@ -54,6 +59,8 @@ interface PersistedData {
   stamps: ArStamp[];
   auditLogs: AuditLogEntry[];
   spotReports: SpotReport[];
+  userReports: UserReport[];
+  registeredAccounts: UserProfile[];
 }
 
 function migrateLocalPhotos(posts: Post[], projects: Project[]): { posts: Post[]; projects: Project[] } {
@@ -167,6 +174,10 @@ function loadInitialData(): PersistedData {
           stamps: Array.isArray(parsed.stamps) ? parsed.stamps : [],
           auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : INITIAL_AUDIT_LOGS,
           spotReports: Array.isArray(parsed.spotReports) ? parsed.spotReports : [],
+          userReports: Array.isArray(parsed.userReports) ? parsed.userReports : [],
+          registeredAccounts: Array.isArray(parsed.registeredAccounts)
+            ? parsed.registeredAccounts
+            : [],
         };
       }
     }
@@ -182,6 +193,8 @@ function loadInitialData(): PersistedData {
     stamps: [],
     auditLogs: INITIAL_AUDIT_LOGS,
     spotReports: [],
+    userReports: [],
+    registeredAccounts: [],
   };
 }
 
@@ -221,6 +234,10 @@ export default function App() {
   const [stamps, setStamps] = useState<ArStamp[]>(initialData.stamps);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(initialData.auditLogs);
   const [spotReports, setSpotReports] = useState<SpotReport[]>(initialData.spotReports);
+  const [userReports, setUserReports] = useState<UserReport[]>(initialData.userReports);
+  const [registeredAccounts, setRegisteredAccounts] = useState<UserProfile[]>(
+    initialData.registeredAccounts
+  );
 
   // マイページ編集用ドラフト
   const [draftName, setDraftName] = useState<string>(initialData.currentUser.name);
@@ -252,6 +269,8 @@ export default function App() {
 
   // 各種モーダル状態
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
+  const [registrationModalType, setRegistrationModalType] =
+    useState<RegistrationAccountType | null>(null);
   const [notificationOpen, setNotificationOpen] = useState<boolean>(false);
   const [japanMapOpen, setJapanMapOpen] = useState<boolean>(false);
   const [baseModalOpen, setBaseModalOpen] = useState<boolean>(false);
@@ -273,6 +292,7 @@ export default function App() {
   const [activeArPostId, setActiveArPostId] = useState<string | null>(null);
   const [arAutoStartFromQr, setArAutoStartFromQr] = useState<boolean>(false);
   const [activeQrPostId, setActiveQrPostId] = useState<string | null>(null);
+  const [profileModalTarget, setProfileModalTarget] = useState<ProfileTarget | null>(null);
   const [stampModalOpen, setStampModalOpen] = useState<boolean>(false);
   const [googleApiKey, setGoogleApiKeyState] = useState<string>(() => getGoogleMapsApiKey());
   const [apiKeyModalOpen, setApiKeyModalOpen] = useState<boolean>(false);
@@ -319,6 +339,8 @@ export default function App() {
         stamps,
         auditLogs,
         spotReports,
+        userReports,
+        registeredAccounts,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
@@ -333,6 +355,8 @@ export default function App() {
     stamps,
     auditLogs,
     spotReports,
+    userReports,
+    registeredAccounts,
   ]);
 
   // QRコードURL（?arSpot=<postId>）からのディープリンク起動（即AR表示＆スタンプ自動押印）
@@ -373,13 +397,82 @@ export default function App() {
     }
   };
 
-  // お知らせ対象（昇格待ちの投稿 + 自分宛ての協力スポット通報通知）
+  const handleCompleteRegistration = (user: UserProfile) => {
+    setRegisteredAccounts((prev) => [user, ...prev.filter((a) => a.id !== user.id)]);
+    handleSwitchAccount(user);
+  };
+
+  const handleUpdateSecurity = (patch: Partial<SecuritySettings>) => {
+    setCurrentUser((prev) => {
+      const nextSecurity: SecuritySettings = {
+        twoFactorEnabled: prev.security?.twoFactorEnabled ?? false,
+        loginAlertEnabled: prev.security?.loginAlertEnabled ?? true,
+        ...prev.security,
+        ...patch,
+      };
+      const updated = { ...prev, security: nextSecurity };
+      setRegisteredAccounts((list) =>
+        list.map((a) => (a.id === updated.id ? updated : a))
+      );
+      return updated;
+    });
+    if (typeof patch.twoFactorEnabled === 'boolean') {
+      showToast(
+        patch.twoFactorEnabled
+          ? '二段階認証（2FA）を有効にしました'
+          : '二段階認証（2FA）を無効にしました'
+      );
+    } else if (typeof patch.loginAlertEnabled === 'boolean') {
+      showToast(
+        patch.loginAlertEnabled
+          ? '新端末ログイン通知をONにしました'
+          : '新端末ログイン通知をOFFにしました'
+      );
+    }
+  };
+
+  const handleLogoutOtherSessions = () => {
+    setCurrentUser((prev) => {
+      const currentSession = (prev.security?.activeSessions || []).find((s) => s.current) || {
+        id: 'sess_current',
+        device: '現在のブラウザ（この端末）',
+        location: prev.bases[0] || '日本',
+        lastActive: '現在アクティブ',
+        current: true,
+      };
+      const updated: UserProfile = {
+        ...prev,
+        security: {
+          twoFactorEnabled: prev.security?.twoFactorEnabled ?? false,
+          loginAlertEnabled: prev.security?.loginAlertEnabled ?? true,
+          ...prev.security,
+          activeSessions: [currentSession],
+        },
+      };
+      setRegisteredAccounts((list) =>
+        list.map((a) => (a.id === updated.id ? updated : a))
+      );
+      return updated;
+    });
+    showToast('この端末以外のすべてのセッションを強制ログアウトしました');
+  };
+
+  // お知らせ対象（昇格待ちの投稿 + 通報通知：管理者は全件のスポット通報＆ユーザー通報を確認可能）
+  const isAdmin = currentUser.accountType === 'admin';
   const pendingPromotionPosts = posts.filter(
     (p) => p.authorId === currentUser.id && p.promotionStatus === 'pending_confirmation'
   );
   const mySpotReports = spotReports.filter((r) => r.targetUserId === currentUser.id);
-  const unreadSpotReportsCount = mySpotReports.filter((r) => !r.readByOwner).length;
-  const totalNotificationCount = pendingPromotionPosts.length + unreadSpotReportsCount;
+  const visibleSpotReports = isAdmin ? spotReports : mySpotReports;
+  const visibleUserReports = isAdmin ? userReports : [];
+  const unreadSpotReportsCount = isAdmin
+    ? spotReports.filter((r) => !r.readByAdmin).length
+    : mySpotReports.filter((r) => !r.readByOwner).length;
+  const unreadUserReportsCount = isAdmin
+    ? userReports.filter((r) => !r.readByAdmin).length
+    : 0;
+  const totalNotificationCount =
+    pendingPromotionPosts.length + unreadSpotReportsCount + unreadUserReportsCount;
 
   // 地域タブ操作
   const handleSelectRegion = (region: string) => {
@@ -609,6 +702,7 @@ export default function App() {
       comment,
       createdAt: nowStr,
       readByOwner: false,
+      readByAdmin: false,
     };
 
     setSpotReports((prev) => [report, ...prev]);
@@ -653,7 +747,39 @@ export default function App() {
 
   const handleMarkReportRead = (reportId: string) => {
     setSpotReports((prev) =>
-      prev.map((r) => (r.id === reportId ? { ...r, readByOwner: true } : r))
+      prev.map((r) =>
+        r.id === reportId
+          ? isAdmin
+            ? { ...r, readByAdmin: true }
+            : { ...r, readByOwner: true }
+          : r
+      )
+    );
+  };
+
+  // ユーザー通報（他ユーザープロフィールから通報→管理画面＆管理者通知へ反映）
+  const handleReportUser = (payload: {
+    targetUserId: string;
+    targetUserName: string;
+    comment: string;
+  }) => {
+    const newReport: UserReport = {
+      id: `urep_${Date.now()}`,
+      targetUserId: payload.targetUserId,
+      targetUserName: payload.targetUserName,
+      reporterId: currentUser.id,
+      reporterName: currentUser.name,
+      comment: payload.comment,
+      createdAt: formatNowTimestamp(),
+      readByAdmin: false,
+    };
+    setUserReports((prev) => [newReport, ...prev]);
+    showToast(`${payload.targetUserName} さんに関する通報を運営管理者へ送信しました`);
+  };
+
+  const handleMarkUserReportRead = (reportId: string) => {
+    setUserReports((prev) =>
+      prev.map((r) => (r.id === reportId ? { ...r, readByAdmin: true } : r))
     );
   };
 
@@ -1323,6 +1449,7 @@ export default function App() {
             onUpdateViewpoint={handleUpdateViewpoint}
             onSponsorPost={handleSponsorPost}
             onGoCreate={() => handleSwitchTab('create')}
+            onOpenUserProfile={(target) => setProfileModalTarget(target)}
           />
         )}
 
@@ -1390,6 +1517,7 @@ export default function App() {
             stamps={stamps}
             auditLogs={auditLogs}
             spotReports={spotReports}
+            userReports={userReports}
             onChangeDraftName={setDraftName}
             onChangeDraftSkills={setDraftSkills}
             onOpenBaseSelect={(idx) => {
@@ -1416,6 +1544,11 @@ export default function App() {
             onRevokeCoop={handleRevokeCoop}
             onOpenQrModal={(post) => setActiveQrPostId(post.id)}
             onToggleStaffActive={handleToggleStaffActive}
+            onMarkUserReportRead={handleMarkUserReportRead}
+            onMarkSpotReportRead={handleMarkReportRead}
+            onOpenRegistration={(type) => setRegistrationModalType(type)}
+            onUpdateSecurity={handleUpdateSecurity}
+            onLogoutOtherSessions={handleLogoutOtherSessions}
           />
         )}
       </main>
@@ -1424,24 +1557,39 @@ export default function App() {
       <AuthModal
         isOpen={authModalOpen}
         currentUser={currentUser}
-        currentMunicipality={currentMunicipality}
+        registeredAccounts={registeredAccounts}
         onClose={() => setAuthModalOpen(false)}
         onSwitchAccount={handleSwitchAccount}
+        onOpenRegistration={(type) => setRegistrationModalType(type)}
+        onShowToast={showToast}
+      />
+
+      <AccountRegistrationModal
+        accountType={registrationModalType}
+        currentMunicipality={currentMunicipality}
+        onClose={() => setRegistrationModalType(null)}
+        onSwitchType={(type) => setRegistrationModalType(type)}
+        onCompleteRegistration={handleCompleteRegistration}
         onShowToast={showToast}
       />
 
       <NotificationModal
         isOpen={notificationOpen}
+        isAdmin={isAdmin}
         pendingPosts={pendingPromotionPosts}
-        spotReports={mySpotReports}
+        spotReports={visibleSpotReports}
+        userReports={visibleUserReports}
         onClose={() => setNotificationOpen(false)}
         onRespond={handleRespondToPromotion}
         onMarkReportRead={handleMarkReportRead}
+        onMarkUserReportRead={handleMarkUserReportRead}
+        onOpenAdminPanel={() => handleSwitchTab('mypage')}
       />
 
       <DetailModal
         post={activeDetailPost}
         currentUserId={currentUser.id}
+        currentUserAvatar={currentUser.avatarImage}
         commentText={commentText}
         commentImage={commentImage}
         recordingId={recordingId}
@@ -1454,6 +1602,7 @@ export default function App() {
         onToggleSupport={handleToggleSupport}
         onOpenQrModal={(post) => setActiveQrPostId(post.id)}
         onOpenReportModal={(post) => setReportTargetPostId(post.id)}
+        onOpenUserProfile={(target) => setProfileModalTarget(target)}
         onSubmitComment={handleSubmitComment}
       />
 
@@ -1540,6 +1689,16 @@ export default function App() {
         isOpen={stampModalOpen}
         stamps={stamps}
         onClose={() => setStampModalOpen(false)}
+      />
+
+      <UserProfileModal
+        target={profileModalTarget}
+        currentUser={currentUser}
+        posts={posts}
+        onClose={() => setProfileModalTarget(null)}
+        onEditOwnProfile={() => handleSwitchTab('mypage')}
+        onOpenPostDetail={handleOpenDetail}
+        onReportUser={handleReportUser}
       />
 
       <GoogleMapsApiKeyModal

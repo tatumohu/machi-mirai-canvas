@@ -5,7 +5,25 @@ export type PostType = 'future' | 'issue';
 export type PromotionStatus = 'none' | 'pending_confirmation' | 'approved' | 'declined';
 export type BaseModalMode = 'mypage' | 'interest';
 export type AiStudioContext = 'post' | 'comment';
-export type AccountType = 'individual' | 'municipality' | 'corporate';
+export type AccountType = 'individual' | 'municipality' | 'corporate' | 'admin';
+export type RegistrationAccountType = 'individual' | 'municipality' | 'corporate';
+
+export interface LoginSession {
+  id: string;
+  device: string;
+  location: string;
+  lastActive: string;
+  current: boolean;
+}
+
+export interface SecuritySettings {
+  twoFactorEnabled: boolean;
+  twoFactorMethod?: 'totp' | 'email_otp' | 'passkey';
+  loginAlertEnabled: boolean;
+  recoveryCodesGenerated?: boolean;
+  passwordUpdatedAt?: string;
+  activeSessions?: LoginSession[];
+}
 
 export interface OrganizationInfo {
   orgName: string;
@@ -30,6 +48,7 @@ export interface UserProfile {
   email?: string;
   avatarImage?: string | null;
   organizationInfo?: OrganizationInfo;
+  security?: SecuritySettings;
 }
 
 export interface Supporter {
@@ -96,6 +115,18 @@ export interface SpotReport {
   comment: string;
   createdAt: string;
   readByOwner?: boolean;
+  readByAdmin?: boolean;
+}
+
+export interface UserReport {
+  id: string;
+  targetUserId: string;
+  targetUserName: string;
+  reporterId: string;
+  reporterName: string;
+  comment: string;
+  createdAt: string;
+  readByAdmin: boolean;
 }
 
 export interface ArStatus {
